@@ -80,6 +80,6 @@ Un modèle qui se charge n'est pas pour autant capable d'accomplir les tâches; 
 
 **Raisons de l'arrêt de l'écoute permanente**
 
-L'écoute permanente ne démarre pas avec l'appareil et reprend à l'ouverture de l'écran des tâches ou des paramètres. Sur ColorOS ou MIUI, autorisez le démarrage automatique et ajoutez l'application à la liste blanche de la batterie, sinon le système peut arrêter le service permanent; le mot d'activation ne peut pas non plus être reconnu pendant qu'une autre application enregistre.
+L'écoute permanente ne démarre pas avec l'appareil et reprend à l'ouverture de l'écran des tâches ou des paramètres. Sur ColorOS ou MIUI, autorisez le démarrage automatique et ajoutez l'application à la liste blanche de la batterie, sinon le système peut arrêter le service permanent; le mot d'activation ne peut pas non plus être reconnu pendant qu'une autre application enregistre elle-même. Quand une autre application ou un script dicte via 3-Macaw Speech, l'écoute permanente se met seulement en pause et reprend automatiquement à la fin de la dictée (3-Macaw Speech 1.6.0 ou plus).
 
 La liste des outils, le format d'enregistrement des scripts et le détail des autorisations figurent sur la [page du projet](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent).

@@ -121,12 +121,57 @@ internal enum class ResidentResume {
 internal data class MacawProbe(
     val installed: Boolean,
     val bound: Boolean = false,
+    /** `speechContractVersion`, the base version 3-Macaw Speech advertises. */
     val contractVersion: Int? = null,
+    /** `speechMaxContractVersion`, the highest version it implements (1.3.0 and later); null before. */
+    val maxContractVersion: Int? = null,
     val features: Set<String> = emptySet(),
     val microphoneGranted: Boolean = false,
     val wakeModels: Int = 0,
     val recognitionModels: Int = 0,
-)
+) {
+    /** How the wake session would open, or null when no contract version is shared (D98). */
+    val wakeMode: ResidentWakeMode? get() = ResidentWakeMode.of(contractVersion, maxContractVersion, features)
+}
+
+/**
+ * How the resident listener opens its wake session (D98). [BACKGROUND]: 3-Macaw Speech agreed on contract version 3 and
+ * offers `speechBackgroundWake` (1.6.0 and later), so the session is opened with `background` and a request of version 3:
+ * it yields the microphone to every other dictation and resumes after it, reporting paused and resumed. [FOREGROUND]: the
+ * wake session of version 1 as before, which other apps' dictations find busy. Each request carries the version it means
+ * ([callVersion]), never `SpeechContract.CONTRACT_VERSION`: 3-Macaw Speech 1.5.0 and earlier refuse a version they do not know.
+ */
+internal enum class ResidentWakeMode(val callVersion: Int, val background: Boolean) {
+    BACKGROUND(SpeechContract.CALL_VERSION_3, true), FOREGROUND(SpeechContract.CALL_VERSION_1, false);
+    companion object {
+        /** From `speechContractVersion`, `speechMaxContractVersion` and `speechFeatures`; null when no version is shared. */
+        fun of(baseVersion: Int?, maxVersion: Int?, features: Set<String>): ResidentWakeMode? {
+            val agreed = baseVersion?.let { runCatching { SpeechContract.negotiate(it, maxVersion) }.getOrDefault(0) } ?: 0
+            if (agreed <= 0) return null
+            // A feature of version 3 counts only when version 3 was agreed (protocol "Contract version 3").
+            val background = SpeechContract.FEATURE_BACKGROUND_WAKE in features && SpeechContract.offers(SpeechContract.FEATURE_BACKGROUND_WAKE, agreed)
+            return if (background) BACKGROUND else FOREGROUND
+        }
+    }
+}
+
+/**
+ * Pauses of a background wake session (D98), on the service's main thread: 3-Macaw Speech reports paused once another
+ * dictation takes the microphone (`reason` listen, wake or plugin) and at most one resumed after it. [shown] is what the
+ * ongoing notification and the settings say: a waiting listener that yielded says so; a dictation round that is still
+ * ending keeps its own state, since its end and the pause may arrive in either order.
+ */
+internal class ResidentYield {
+    var yielded = false; private set
+    /** The category of the session it yielded to, for the log only. */
+    var reason: String? = null; private set
+    fun paused(reason: String?) { yielded = true; this.reason = reason }
+    fun resumed() { yielded = false; reason = null }
+    /** A new or dropped wake session starts unpaused. */
+    fun reset() = resumed()
+    fun shown(state: ResidentNotifications.State): ResidentNotifications.State =
+        if (yielded && state == ResidentNotifications.State.WAITING) ResidentNotifications.State.YIELDED else state
+}
 
 /** Why the resident listener switch is usable or not (D71, D74); the settings row names the first missing piece. */
 internal enum class ResidentAvailability {
@@ -135,8 +180,7 @@ internal enum class ResidentAvailability {
         fun of(probe: MacawProbe): ResidentAvailability = when {
             !probe.installed -> MACAW_MISSING
             !probe.bound -> MACAW_UNAVAILABLE
-            probe.contractVersion == null || probe.contractVersion !in SpeechContract.MIN_CONTRACT_VERSION..SpeechContract.MAX_CONTRACT_VERSION ||
-                SpeechContract.FEATURE_KWS !in probe.features || SpeechContract.FEATURE_ASR !in probe.features -> MACAW_INCOMPATIBLE
+            probe.wakeMode == null || SpeechContract.FEATURE_KWS !in probe.features || SpeechContract.FEATURE_ASR !in probe.features -> MACAW_INCOMPATIBLE
             probe.wakeModels == 0 -> NO_WAKE_MODEL
             probe.recognitionModels == 0 -> NO_RECOGNITION_MODEL
             !probe.microphoneGranted -> MICROPHONE_DENIED

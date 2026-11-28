@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.text.format.DateFormat
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.R
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.ui.LauncherActivity
@@ -25,9 +26,19 @@ internal object ResidentNotifications {
     private const val ALERT_CHANNEL = "resident-listener-alerts"
     private const val DRAFT_CHANNEL = "voice-drafts"
     private const val DRAFT_TIMEOUT_MILLIS = 10 * 60 * 1000L
+    /** The [State] name in the ongoing notification's extras and in [ACTION_STATE], which the settings screen reads (D98). */
+    private const val EXTRA_STATE = "io.github.supermonster003.autojs6.plugin.three.stove.agent.RESIDENT_STATE"
+    /**
+     * Sent to this package when the shown state changes, with the new state (none once the listener stops), so that a
+     * visible settings screen follows (D98); the system may post the notification itself a moment later.
+     */
+    const val ACTION_STATE = "io.github.supermonster003.autojs6.plugin.three.stove.agent.RESIDENT_STATE_CHANGED"
 
-    /** [PAUSED]: unplugged with "only while charging"; [BLOCKED]: the wake session waits for a visible screen (D82). */
-    enum class State { CONNECTING, WAITING, LISTENING, PAUSED, BLOCKED }
+    /**
+     * [PAUSED]: unplugged with "only while charging"; [BLOCKED]: the wake session waits for a visible screen (D82);
+     * [YIELDED]: the background wake session gave the microphone to another dictation and resumes after it (D98).
+     */
+    enum class State { CONNECTING, WAITING, LISTENING, PAUSED, BLOCKED, YIELDED }
 
     private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
 
@@ -56,12 +67,14 @@ internal object ResidentNotifications {
             State.LISTENING -> context.getString(R.string.resident_listening)
             State.PAUSED -> context.getString(R.string.resident_paused)
             State.BLOCKED -> context.getString(R.string.resident_blocked)
+            State.YIELDED -> context.getString(R.string.resident_yielded)
         }
         val off = PendingIntent.getService(context, 0, Intent(context, ResidentListenerService::class.java)
             .setAction(ResidentListenerService.ACTION_TURN_OFF), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return builder(context, LISTENING_CHANNEL).setSmallIcon(R.drawable.ic_mic).setContentTitle(context.getString(R.string.settings_resident))
             .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(settings(context, 1)).setOngoing(true).setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_SERVICE).setVisibility(Notification.VISIBILITY_PUBLIC)
+            .addExtras(Bundle().apply { putString(EXTRA_STATE, state.name) })
             .apply { deadline?.let { setSubText(until(context, it)) } }
             .addAction(Notification.Action.Builder(null, context.getString(R.string.resident_turn_off), off).build())
             .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
@@ -70,6 +83,21 @@ internal object ResidentNotifications {
 
     fun updateListening(context: Context, state: State, keyword: String, deadline: Long?) =
         runCatching { manager(context).notify(LISTENING_ID, listening(context, state, keyword, deadline)) }
+
+    /** The state the ongoing notification shows, from any process of this app; null while the listener does not run. */
+    fun shownState(context: Context): State? = runCatching {
+        manager(context).activeNotifications.firstOrNull { it.id == LISTENING_ID }?.notification?.extras?.getString(EXTRA_STATE)
+            ?.let(::state)
+    }.getOrNull()
+
+    /** The [ACTION_STATE] broadcast for [state], or for a stopped listener. */
+    fun stateChange(context: Context, state: State?): Intent =
+        Intent(ACTION_STATE).setPackage(context.packageName).apply { state?.let { putExtra(EXTRA_STATE, it.name) } }
+
+    /** The state an [ACTION_STATE] broadcast carries; null once the listener stopped. */
+    fun stateOf(intent: Intent): State? = intent.getStringExtra(EXTRA_STATE)?.let(::state)
+
+    private fun state(name: String): State? = State.entries.firstOrNull { it.name == name }
 
     /** "Turns off at 10:42" in the device's time format (D81). */
     fun until(context: Context, deadline: Long): String =

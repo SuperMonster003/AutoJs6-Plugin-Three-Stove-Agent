@@ -8,7 +8,7 @@ Before any Gradle configuration, stage the audited **release** artifacts named e
 - `common-plugin-api.aar` (host module `plugin-api/common-plugin-api`: `PluginInfo`, `IPluginInfoProvider`, shared plugin constants, and since 1.4.0 the settings transfer contract v1 with `PluginSettingsTransferProvider`, roadmap P20)
 - `host-capability-api.aar` (host module `plugin-api/host-capability-api`, shared capability broker contract V1)
 - `three-stove-agent-api.aar` (host module `plugin-api/three-stove-agent-api`, 3-Stove Agent control plane and model broker contract V2)
-- `speech-api.aar` (host module `plugin-api/speech-api`, speech plugin contract V1: `ISpeechPlugin`, `ISpeechSession`, the wake and session callbacks and their constants; the resident listener binds 3-Macaw Speech with it, roadmap D69 / D74)
+- `speech-api.aar` (host module `plugin-api/speech-api`, speech plugin contract V3: `ISpeechPlugin`, `ISpeechSession`, the wake and session callbacks and their constants; the resident listener binds 3-Macaw Speech with it, roadmap D69 / D74 / D98)
 
 Current provenance: the first three release AARs were assembled together from AutoJs6 6.8.0 / 5298,
 host commit `86d9bfa26b`, on 2026-09-27. `speech-api.aar` (roadmap D69, 2026-10-17) is byte-identical to the
@@ -30,6 +30,14 @@ Since 1.4.1 build 445 (roadmap P23, host issue #589, 2026-11-06) `three-stove-ag
 host commit `52ba898be7` built on 2026-11-06 (unsigned). It adds `ThreeStoveAgentContract.UNAVAILABLE_REASON_ROOTS_REJECTED`
 (also listed in `UNAVAILABLE_REASONS`), the reason the host now answers at once when the configured script directories are
 not accepted; `javap` shows no other change over the `c8f814c5de` build, and the contract version stays 2.
+
+Since 1.5.0 (roadmap P26 / D98, 2026-11-28) `speech-api.aar` is the release artifact of host commit `1b95cc0201`
+(2026-11-06, 6.8.1, contract version 3), byte-identical to the copies 3-Macaw Speech and 3-Stone AI stage (51,621 bytes). It
+only appends to version 1: `ISpeechWakeCallback.onPaused` / `onResumed`, `ISpeechResidentObserver`, `CALL_VERSION_3`, the
+version 3 features and the `background` option. `SpeechContract.CONTRACT_VERSION` became 3, so the resident listener no
+longer stamps its requests with it: a request of version 1 carries `CALL_VERSION_1`, and only the background wake session
+of 3-Macaw Speech 1.6.0 and later carries `CALL_VERSION_3` (3-Macaw Speech 1.5.0 and earlier refuse a version they do not
+know). The minimum host version does not change: Stove binds 3-Macaw Speech directly.
 
 Record the lowercase SHA-256 of every staged artifact in `../locks/host-api-aars.lock`.
 `app/build.gradle.kts` rejects missing files, debug artifacts, placeholder hashes, extra lock

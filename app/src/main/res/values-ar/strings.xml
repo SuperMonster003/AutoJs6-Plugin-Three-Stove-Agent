@@ -325,6 +325,7 @@
     <string name="resident_turn_off">إيقاف</string>
     <string name="resident_until">يتوقف تلقائيا عند ⁨%1$s⁩</string>
     <string name="resident_waiting">قل ⁨%1$s⁩ للتنبيه</string>
+    <string name="resident_yielded">متوقف مؤقتا: إملاء آخر يستخدم الميكروفون; يستأنف عند انتهائه</string>
     <string name="risk_add_keyword">إضافة كلمة مفتاحية</string>
     <string name="risk_add_package">إضافة اسم حزمة تطبيق دفع</string>
     <string name="risk_builtin">مضمن</string>

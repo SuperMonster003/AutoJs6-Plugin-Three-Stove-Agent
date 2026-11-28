@@ -8,8 +8,11 @@ Runs the VOICE_COMMAND draft entries (workbench and floating card, E2), the resi
 listening time and "only while charging" of P17.7 (D81, D82): the two settings rows, an expired listening time after a
 reboot, on a visible screen and at a start, and with a ready 3-Macaw Speech the deadline (moved a few seconds ahead) and
 the pause and resume across simulated power changes (`dumpsys battery unplug` / `set ac 1`; the script resets the battery
-state afterwards in any case). With
-`--acoustic` it also runs the E3 cases: on a phone with 3-Macaw Speech, its wake word and recognition models and the
+state afterwards in any case). P26 (D98): with 3-Macaw Speech 1.6.0 and later, three dictations that another client of
+its speech service opens in a row while the listener waits must each be ready (not SESSION_BUSY) and make the
+notification and the settings switch say the listener paused until each ends; with an earlier 3-Macaw Speech the
+dictation must find the wake session of version 1 busy as before. With `--acoustic` that case then plays the wake word
+once more, and the run also covers the E3 cases: on a phone with 3-Macaw Speech, its wake word and recognition models and the
 microphone granted, the phone plays the pinned test recordings through its own speaker (the media volume as set, raised
 to 40 % only when lower and then restored; `--min-volume` raises that floor for a phone whose microphone needs more, for
 example 70 on the XQ-AT72, and only when the maintainer agreed); the sentence after the wake word must become a draft from the background
@@ -21,7 +24,8 @@ to the named test methods. `--macaw-takeover` runs only the joint case with 3-Ma
 default; no digital assistant role needed) or presses the assist key (`assistant`, after the maintainer chose 3-Macaw
 Speech as the default digital assistant; the back key closes its sheet afterwards) and plays the wake word and a
 sentence into it; the listener must not wake meanwhile and must wake again afterwards, and 3-Macaw Speech's own log must
-show the wake session yield and resume (the keyword alone is played before and after). The acoustic cases need the
+show the wake session yield and resume (the keyword alone is played before and after); with 3-Macaw Speech 1.6.0 and
+later the notification must also say the listener paused meanwhile. The acoustic cases need the
 media stream on the phone's speaker, which is checked first. Prints one PASS / FAIL / SKIP line per test, the key
 numbers the tests log (never draft
 text), what 3-Macaw Speech's microphone activity did on API 34+, the state the run leaves behind, and a summary. Every
@@ -53,6 +57,7 @@ TESTS = [
     f"{RESIDENT}#anExpiredListeningTimeTurnsOffInsteadOfResumingOrReminding",
     f"{RESIDENT}#theListeningTimeTurnsTheListenerOffAtItsDeadline",
     f"{RESIDENT}#onlyWhileChargingPausesUnpluggedAndContinuesPluggedIn",
+    f"{RESIDENT}#anotherDictationPausesTheListenerInsteadOfFindingItBusy",
 ]
 ACOUSTIC = [
     f"{RESIDENT}#theWakeWordAndTheNextSentenceBecomeADraft",
@@ -178,13 +183,15 @@ def main() -> int:
     starts = sum(1 for line in log.splitlines() if "START" in line and "MicrophoneStartActivity" in line)
     blocked = sum(1 for line in log.splitlines() if MACAW in line and re.search(r"[Bb]ackground activity (launch|start)|Abort background activity", line))
     print(f"  macawMicrophoneActivityStarts={starts} macawBackgroundStartsBlocked={blocked}")
+    # 3-Macaw Speech's own lines of its D57 / D230 (before 1.6.0 "resumes after the takeover", since "resumes after <reason>").
+    yields = sum(1 for line in log.splitlines() if "MacawSessions" in line and "yields the microphone" in line)
+    resumes = sum(1 for line in log.splitlines() if "MacawSessions" in line and "resumes after" in line)
+    print(f"  macawYields={yields} macawResumes={resumes}")
     if options.macaw_takeover:
-        # 3-Macaw Speech's own lines of D57 and its voice input results: counts and result codes only.
-        yields = sum(1 for line in log.splitlines() if "MacawSessions" in line and "yields the microphone" in line)
-        resumes = sum(1 for line in log.splitlines() if "MacawSessions" in line and "resumes after the takeover" in line)
+        # Its voice input results: counts and result codes only.
         results = re.findall(r"Voice input result (-?\d+) \((\d+) chars\)", log)
         dictations = re.findall(r"Dictation done \((\d+) chars", log)
-        print(f"  macawYields={yields} macawResumes={resumes} macawVoiceInputResults={','.join(f'{code}:{chars}' for code, chars in results) or 'none'} "
+        print(f"  macawVoiceInputResults={','.join(f'{code}:{chars}' for code, chars in results) or 'none'} "
               f"macawAssistantDictations={','.join(dictations) or 'none'}")
     after = state(options.serial)
     services = adb(options.serial, "shell", "dumpsys", "activity", "services", f"{PACKAGE}/.speech.ResidentListenerService")

@@ -21,7 +21,6 @@ import org.autojs.plugin.speech.api.ISpeechPlugin
 import org.autojs.plugin.speech.api.ISpeechSession
 import org.autojs.plugin.speech.api.ISpeechSessionCallback
 import org.autojs.plugin.speech.api.ISpeechWakeCallback
-import org.autojs.plugin.speech.api.SpeechCapabilityKeys
 import org.autojs.plugin.speech.api.SpeechContract
 import org.autojs.plugin.speech.api.SpeechErrorCodes
 import org.autojs.plugin.speech.api.SpeechOptionKeys
@@ -31,8 +30,11 @@ import java.util.concurrent.Executors
 /**
  * Resident listener (roadmap D61, D66, D73-D77): a `specialUse` foreground service in :agent that holds the wake session
  * of 3-Macaw Speech. 3-Macaw Speech records; Stove never does. A hit is followed by one dictation round whose text
- * becomes a reviewable draft, never a task. While the 3-Macaw Speech assistant takes the microphone the session stays
- * open and silent (its D57), which needs nothing here. The component is exported for the D31 convention only; the
+ * becomes a reviewable draft, never a task. With 3-Macaw Speech 1.6.0 and later the wake session is a background one
+ * (D98, contract version 3): any other dictation (another app's, a script's, 3-Macaw Speech's own sheet) takes the
+ * microphone without SESSION_BUSY, the session reports paused and, once that dictation ends, resumed, and the
+ * notification says so meanwhile. Earlier versions get the wake session of version 1, which only 3-Macaw Speech's own
+ * entries silence (its D57) and other apps find busy. The component is exported for the D31 convention only; the
  * other apps query it and never start it, and the Manifest keeps it disabled until the user turns it on.
  *
  * The listening time and "only while charging" (D81, D82): at the deadline the service turns the switch off and goes
@@ -56,6 +58,10 @@ class ResidentListenerService : Service() {
     private var keyword = ResidentKeywords.DEFAULT.first()
     private var deadline: Long? = null
     private var state = ResidentNotifications.State.CONNECTING
+    /** Pauses of the background wake session (D98); the notification shows [ResidentYield.shown]. */
+    private val pauses = ResidentYield()
+    /** The state the notification showed last, so that the settings screen hears of changes only. */
+    private var shown: ResidentNotifications.State? = null
     private var sessionError: String? = null
     private var stopping = false
     /** Plugged into power; follows the power broadcasts while the service runs (D81). */
@@ -166,7 +172,7 @@ class ResidentListenerService : Service() {
     }
 
     private fun dropSession() {
-        generation++; opening = false
+        generation++; opening = false; pauses.reset()
         runCatching { session?.cancel() }; session = null
         runtime.voiceIdle()
     }
@@ -186,13 +192,14 @@ class ResidentListenerService : Service() {
         val previous = session; session = null
         runCatching { previous?.cancel() }
         opening = true; openedInBackground = if (visible) null else SystemClock.elapsedRealtime()
-        keyword = settings.keywords.first(); sessionError = null
+        keyword = settings.keywords.first(); sessionError = null; pauses.reset()
         state = ResidentNotifications.State.CONNECTING; notifyState()
         worker.execute {
             val result = runCatching {
-                val version = bound.capabilities?.getInt(SpeechCapabilityKeys.CONTRACT_VERSION, -1) ?: -1
-                check(version in SpeechContract.MIN_CONTRACT_VERSION..SpeechContract.MAX_CONTRACT_VERSION) { SpeechErrorCodes.encode(SpeechErrorCodes.PLUGIN_INCOMPATIBLE) }
-                bound.openWakeSession(options(settings), WakeEvents(gen), RoundEvents(gen))
+                // A background session with 3-Macaw Speech 1.6.0 and later, else the session of version 1 (D98).
+                val mode = checkNotNull(MacawSpeech.wakeMode(bound.capabilities ?: Bundle())) { SpeechErrorCodes.encode(SpeechErrorCodes.PLUGIN_INCOMPATIBLE) }
+                Log.i(TAG, "Opening the wake session: ${mode.name.lowercase()}, contract version ${mode.callVersion}")
+                bound.openWakeSession(options(settings, mode), WakeEvents(gen), RoundEvents(gen))
             }
             main.post {
                 val opened = result.getOrNull()
@@ -208,8 +215,9 @@ class ResidentListenerService : Service() {
         }
     }
 
-    private fun options(settings: ResidentSettings) = Bundle().apply {
-        putInt(SpeechContract.KEY_CONTRACT_VERSION, SpeechContract.CONTRACT_VERSION)
+    private fun options(settings: ResidentSettings, mode: ResidentWakeMode) = Bundle().apply {
+        putInt(SpeechContract.KEY_CONTRACT_VERSION, mode.callVersion)
+        if (mode.background) putBoolean(SpeechOptionKeys.BACKGROUND, true)
         putParcelableArrayList(SpeechOptionKeys.KEYWORDS, ArrayList(settings.keywords.map { keyword ->
             Bundle().apply { putString(SpeechOptionKeys.KEYWORD, keyword); settings.sensitivity.threshold?.let { putFloat(SpeechOptionKeys.THRESHOLD, it) } }
         }))
@@ -222,7 +230,15 @@ class ResidentListenerService : Service() {
         })
     }
 
-    private fun notifyState() { if (!stopping) ResidentNotifications.updateListening(this, state, keyword, deadline) }
+    private fun notifyState() {
+        if (stopping) return
+        val display = pauses.shown(state)
+        ResidentNotifications.updateListening(this, display, keyword, deadline)
+        if (display != shown) { shown = display; announce(display) }
+    }
+
+    /** A visible settings screen follows the shown state (D98); only this package hears it. */
+    private fun announce(state: ResidentNotifications.State?) { runCatching { sendBroadcast(ResidentNotifications.stateChange(this, state)) } }
 
     private fun stop(reason: ResidentStop?, other: String? = null) {
         if (stopping) return
@@ -236,6 +252,7 @@ class ResidentListenerService : Service() {
         runtime.voiceIdle()
         if (reason != null) ResidentNotifications.stopped(this, reason, other)
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
+        if (shown != null) { shown = null; announce(null) }
     }
 
     override fun onDestroy() { stop(null); worker.shutdown(); super.onDestroy() }
@@ -259,6 +276,15 @@ class ResidentListenerService : Service() {
         }
         override fun onError(error: Bundle?) { val code = error?.getString(SpeechContract.KEY_ERROR_CODE); post { sessionError = code } }
         override fun onEnd(end: Bundle?) = post { stop(ResidentStop.of(sessionError)) }
+        /** Contract version 3 (D98): another dictation took the microphone; the session spots nothing until resumed. */
+        override fun onPaused(info: Bundle?) {
+            val reason = info?.getString(SpeechResultKeys.REASON)
+            post { Log.i(TAG, "Wake session paused for ${reason ?: "another session"}"); pauses.paused(reason); notifyState() }
+        }
+        override fun onResumed(info: Bundle?) {
+            val reason = info?.getString(SpeechResultKeys.REASON)
+            post { Log.i(TAG, "Wake session resumed after ${reason ?: "another session"}"); pauses.resumed(); notifyState() }
+        }
         private fun post(block: () -> Unit) { main.post { if (gen == generation && !stopping) block() } }
     }
 

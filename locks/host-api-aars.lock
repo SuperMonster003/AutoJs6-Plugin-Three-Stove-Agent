@@ -17,7 +17,10 @@ host-capability-api.file=host-capability-api.aar
 host-capability-api.sha256=23024fd981b7846936ef59f595f4da2208adf38d7c2d35594c20c7dfc1a86bd1
 three-stove-agent-api.file=three-stove-agent-api.aar
 three-stove-agent-api.sha256=1ae0bf66746c5625cf9d511d846398841f2b76b1dc7aa3bd9e2442118b4c8891
-# speech-api (roadmap D69): byte-identical to the copy 3-Macaw Speech stages, assembled with
-#   :plugin-api:speech-api:assembleRelease from the host sources of commit 1d6280bf8 (6.8.0, build 5451, contract version 1).
+# speech-api (roadmap D69, D98): byte-identical to the copy 3-Macaw Speech and 3-Stone AI stage, assembled with
+#   :plugin-api:speech-api:assembleRelease from the host sources of commit 1b95cc0201 (2026-11-06, 6.8.1, contract version 3:
+#   ISpeechWakeCallback onPaused / onResumed, CALL_VERSION_3, the speechBackgroundWake feature and the background option).
+#   The resident listener stamps its requests with the version it means, so 3-Macaw Speech 1.5.0 and earlier keep working.
+#   It replaces the contract version 1 build of 1d6280bf8 (74f29a089c7da86c07920a956455b18e8039def5f006c7fddf78af1db33cd1f2).
 speech-api.file=speech-api.aar
-speech-api.sha256=74f29a089c7da86c07920a956455b18e8039def5f006c7fddf78af1db33cd1f2
+speech-api.sha256=ad3dff26233d43afac148fce5d2844b3d631694a0517060621bf2dc4d0e1639c

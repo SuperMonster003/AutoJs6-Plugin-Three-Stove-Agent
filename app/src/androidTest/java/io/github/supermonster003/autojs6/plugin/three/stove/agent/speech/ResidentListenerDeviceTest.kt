@@ -33,6 +33,7 @@ import io.github.supermonster003.autojs6.plugin.three.stove.agent.R
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.ThreeStoveAgentPlugin
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.ui.LauncherActivity
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.ui.SettingsActivity
+import org.autojs.plugin.speech.api.SpeechErrorCodes
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,7 +60,10 @@ import java.nio.ByteOrder
  * while the listener waits and checks that the wake session is silenced and resumed (its roadmap D57). P17.7 (D81, D82):
  * the listening time and "only while charging" rows, the deadline with and without a running service (D67 coexistence)
  * and, with a ready 3-Macaw Speech, the deadline and the pause and resume across power changes, which `dumpsys battery`
- * simulates (always reset afterwards). Logs carry numbers only.
+ * simulates (always reset afterwards). P26 (D98): another client's dictations pause the background wake session of
+ * 3-Macaw Speech 1.6.0 and later instead of finding it busy, and the sheet case also expects the paused notification
+ * there; P26.7 keeps the listener on for the joint check with 3-Stone AI (`-e agent.resident.holdSeconds`). Logs carry
+ * numbers only.
  */
 class ResidentListenerDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -71,6 +75,8 @@ class ResidentListenerDeviceTest {
     private val macawTakeover = arguments.getString("agent.resident.macawTakeover")
     /** The lowest media volume the acoustic cases play at; a phone whose microphone needs more is given it explicitly. */
     private val minVolume = arguments.getString("agent.resident.minVolume")?.toIntOrNull()?.coerceIn(40, 100) ?: 40
+    /** P26.7: how long [holdsTheListenerForAJointCheck] keeps the listener on at most (0: the case is skipped). */
+    private val holdSeconds = arguments.getString("agent.resident.holdSeconds")?.toIntOrNull()?.coerceIn(0, 3600) ?: 0
     private val notifications = context.getSystemService(NotificationManager::class.java)
     private val store = ResidentSettingsStore(context)
     private var savedSettings: ResidentSettings? = null
@@ -78,6 +84,8 @@ class ResidentListenerDeviceTest {
     /** The settings screen [listening] keeps open. */
     private var screen: ActivityScenario<SettingsActivity>? = null
     private var batterySimulated = false
+    /** How [listening] found the wake session opening with this 3-Macaw Speech (D98). */
+    private var mode: ResidentWakeMode? = null
 
     @Before fun remember() {
         savedSettings = store.read(); wasEnabled = ResidentListener.enabled(context)
@@ -503,6 +511,68 @@ class ResidentListenerDeviceTest {
     }
 
     /**
+     * P26 (D98): with 3-Macaw Speech 1.6.0 and later the listener holds a background wake session (contract version 3),
+     * which yields the microphone to any other dictation. Another client of the speech service (this process, as the
+     * voice conversation of 3-Stone AI would) opens [ROUNDS] dictations in a row while the listener waits: each is ready
+     * instead of SESSION_BUSY, the notification and the settings switch say the listener paused (3-Macaw Speech's
+     * `paused`), and it waits again once each dictation ends (`resumed`). With `-e agent.resident.acoustic true` the
+     * wake word then still wakes it. With an earlier 3-Macaw Speech the wake session of version 1 stays, and a dictation
+     * finds the microphone busy as before (the fallback of D98). Plays no sound without the acoustic flag.
+     */
+    @Test fun anotherDictationPausesTheListenerInsteadOfFindingItBusy() {
+        requireNotifications()
+        assumeTrue("Another app is listening resident", ResidentListener.others(context).isEmpty())
+        val yielded = context.getString(R.string.resident_yielded)
+        listening("yield") { waiting, workbench ->
+            MacawDictationClient(context).use { client ->
+                if (mode != ResidentWakeMode.BACKGROUND) {
+                    val dictation = client.dictate()
+                    val outcome = dictation.refused ?: if (dictation.awaitReady(10_000)) "ready" else dictation.error ?: "none"
+                    if (outcome == "ready") dictation.cancel(10_000)
+                    Log.i(TAG, "case=yield mode=${mode?.name?.lowercase()} dictation=$outcome")
+                    assertEquals("Before 3-Macaw Speech 1.6.0 another dictation finds the wake session of version 1 busy", SpeechErrorCodes.SESSION_BUSY, outcome)
+                    assertEquals("The listener keeps waiting", waiting, listeningText())
+                    return@use
+                }
+                val since = System.currentTimeMillis()
+                val ready = ArrayList<Long>(); val paused = ArrayList<Long>(); val resumed = ArrayList<Long>()
+                var switchSaid = false
+                for (round in 1..ROUNDS) {
+                    val dictation = client.dictate()
+                    assertNull("Dictation $round was refused", dictation.refused)
+                    assertTrue("Dictation $round was not ready (error ${dictation.error}, end ${dictation.endReason})", dictation.awaitReady(15_000))
+                    ready += dictation.readyAt - dictation.opened
+                    var started = SystemClock.elapsedRealtime()
+                    waitFor("The notification says the listener paused for dictation $round", 10_000) { listeningText() == yielded }
+                    paused += SystemClock.elapsedRealtime() - started
+                    if (round == 1) {
+                        val end = SystemClock.elapsedRealtime() + 5_000
+                        while (!switchSaid && SystemClock.elapsedRealtime() < end) { switchSaid = screenShows(yielded); SystemClock.sleep(150) }
+                    }
+                    assertTrue("The listener stays on while it yields", ResidentListener.enabled(context))
+                    started = SystemClock.elapsedRealtime()
+                    assertTrue("Dictation $round ended", dictation.cancel(10_000))
+                    waitFor("The listener waits again after dictation $round", 10_000) { listeningText() == waiting }
+                    resumed += SystemClock.elapsedRealtime() - started
+                    waitFor("The switch no longer says it paused after dictation $round", 5_000) { !screenShows(yielded) }
+                }
+                val log = macawLog(since)
+                var after = "notTried"
+                if (acoustic) Speaker().use { speaker ->
+                    after = hearKeyword(speaker, context.getString(R.string.resident_listening)).first.toString()
+                    waitFor("The round after the keyword ends", 20_000) { listeningText() == waiting }
+                }
+                Log.i(TAG, "case=yield mode=background rounds=$ROUNDS readyMs=${ready.joinToString(",")} pausedShownMs=${paused.joinToString(",")} " +
+                    "resumedShownMs=${resumed.joinToString(",")} switchSaid=$switchSaid macawYields=${YIELDS_TO_LISTEN.findAll(log).count()} " +
+                    "macawResumes=${RESUMES_AFTER_LISTEN.findAll(log).count()} afterHitMs=$after")
+                assertTrue("The settings switch said the listener paused", switchSaid)
+                assertNull("No draft notification", active(553))
+                assertEquals("No workbench", 0, workbench.hits)
+            }
+        }
+    }
+
+    /**
      * Joint run with 3-Macaw Speech (its roadmap D57; opt-in, `-e agent.resident.macawTakeover sheet`): while this listener
      * holds the wake session, 3-Macaw Speech's RECOGNIZE_SPEECH sheet takes the microphone over and hears the wake word
      * and a sentence; the listener must stay silent meanwhile, and once the sheet is gone the wake word wakes it again.
@@ -532,6 +602,44 @@ class ResidentListenerDeviceTest {
     }
 
     /**
+     * The listener for P26.7's joint check with 3-Stone AI (opt-in, `-e agent.resident.holdSeconds <seconds>`,
+     * `.python/device_resident_joint_check.py`): turns the listener on, goes to the home screen and keeps it on while
+     * another app talks through 3-Macaw Speech, until `joint-stop` appears in Stove's external files directory or the time
+     * is up; the shell cannot switch another app's component on Android 14+, so the switch is turned on here. Every
+     * pause must end in a resume, and the listener must be waiting again at the end. Logs the state transitions of the
+     * ongoing notification (D99) and the pauses; plays no sound itself.
+     */
+    @Test fun holdsTheListenerForAJointCheck() {
+        assumeTrue("Requires -e agent.resident.holdSeconds", holdSeconds > 0)
+        requireNotifications()
+        assumeTrue("Another app is listening resident", ResidentListener.others(context).isEmpty())
+        val stop = File(context.getExternalFilesDir(null), JOINT_STOP).apply { delete() }
+        listening("joint") { _, workbench ->
+            home()
+            val transitions = ArrayList<String>(); val pauses = ArrayList<Long>()
+            var yieldedSince = -1L
+            val end = SystemClock.elapsedRealtime() + holdSeconds * 1000L
+            while (!stop.exists() && SystemClock.elapsedRealtime() < end) {
+                val state = ResidentNotifications.shownState(context)?.name ?: "NONE"
+                if (state != transitions.lastOrNull()) {
+                    transitions += state
+                    if (state == ResidentNotifications.State.YIELDED.name) yieldedSince = SystemClock.elapsedRealtime()
+                    else if (yieldedSince >= 0) { pauses += SystemClock.elapsedRealtime() - yieldedSince; yieldedSince = -1 }
+                }
+                assertTrue("The listener stays on", ResidentListener.enabled(context))
+                SystemClock.sleep(200)
+            }
+            val stopped = stop.delete()
+            waitFor("The listener waits again at the end", 15_000) { ResidentNotifications.shownState(context) == ResidentNotifications.State.WAITING }
+            Log.i(TAG, "case=joint stopFile=$stopped pauses=${pauses.size} pauseMs=${pauses.joinToString(",").ifEmpty { "none" }} " +
+                "transitions=${transitions.joinToString(">")} drafts=${if (active(553) == null) 0 else 1} workbench=${workbench.hits}")
+            assertTrue("The joint check stopped the hold", stopped)
+            assertTrue("Another app's dictation paused the listener", pauses.isNotEmpty())
+            assertNull("No draft notification", active(553))
+        }
+    }
+
+    /**
      * The keyword alone is played before and after the takeover, so those rounds end without a draft. [open] starts the
      * screen that takes over, [result] matches its log line of the finished dictation (the result code as the first group
      * when there is one, the characters as the last) and [close] closes what stays on screen afterwards.
@@ -541,6 +649,7 @@ class ResidentListenerDeviceTest {
         assumeTrue("Another app is listening resident", ResidentListener.others(context).isEmpty())
         listening(label) { waiting, workbench ->
             val listening = context.getString(R.string.resident_listening)
+            val yielded = context.getString(R.string.resident_yielded)
             Speaker().use { speaker ->
                 // 1. Before: the keyword alone wakes the listener; the round after it hears nothing.
                 val before = hearKeyword(speaker, listening)
@@ -555,13 +664,17 @@ class ResidentListenerDeviceTest {
                 speaker.play(recording())
                 var duringHits = 0
                 var wasListening = false
+                // A background wake session (D98) says it paused while the sheet dictates.
+                var yieldedShown = false
                 var done: MatchResult? = null
                 var lastRead = 0L
                 val end = SystemClock.elapsedRealtime() + 60_000
                 while (done == null && SystemClock.elapsedRealtime() < end) {
-                    val now = listeningText() == listening
+                    val text = listeningText()
+                    val now = text == listening
                     if (now && !wasListening) duringHits++
                     wasListening = now
+                    if (text == yielded) yieldedShown = true
                     if (SystemClock.elapsedRealtime() - lastRead >= 500) { done = result.find(macawLog(since)); lastRead = SystemClock.elapsedRealtime() }
                     SystemClock.sleep(100)
                 }
@@ -579,8 +692,10 @@ class ResidentListenerDeviceTest {
                 waitFor("The empty round after the takeover ends", 20_000) { listeningText() == waiting }
                 Log.i(TAG, "case=$label volumePercent=${speaker.percent} beforeHitMs=${before.first} beforePlays=${before.second} " +
                     "yieldMs=$yieldMs duringHits=$duringHits resultCode=$code resultChars=$chars dictationMs=$dictationMs resumeMs=$resumeMs " +
-                    "afterHitMs=${after.first} afterPlays=${after.second} yields=${YIELDS.findAll(macawLog(since)).count()} resumes=${RESUMES.findAll(macawLog(since)).count()}")
+                    "afterHitMs=${after.first} afterPlays=${after.second} yields=${YIELDS.findAll(macawLog(since)).count()} resumes=${RESUMES.findAll(macawLog(since)).count()} " +
+                    "mode=${mode?.name?.lowercase()} yieldedShown=$yieldedShown")
                 assertEquals("The listener stayed silent while 3-Macaw Speech dictated (D57)", 0, duringHits)
+                if (mode == ResidentWakeMode.BACKGROUND) assertTrue("The notification said the listener paused for the sheet (D98)", yieldedShown)
                 if (code != null) assertEquals("The sheet returned RESULT_OK", Activity.RESULT_OK, code)
                 assertTrue("The dictation heard the sentence", chars > 0)
                 assertNull("No draft notification", active(553))
@@ -627,7 +742,8 @@ class ResidentListenerDeviceTest {
             try {
                 val availability = probe(scenario, label)
                 val allowActivityStarts = MacawSpeech.bindFlags() and Context.BIND_ALLOW_ACTIVITY_STARTS != 0
-                Log.i(TAG, "case=$label api=${Build.VERSION.SDK_INT} availability=$availability allowActivityStarts=$allowActivityStarts")
+                scenario.onActivity { mode = it.resident.probe?.wakeMode }
+                Log.i(TAG, "case=$label api=${Build.VERSION.SDK_INT} availability=$availability allowActivityStarts=$allowActivityStarts mode=${mode?.name?.lowercase()}")
                 assumeTrue("3-Macaw Speech is not ready: $availability", availability == ResidentAvailability.READY)
                 assertEquals("Stove lets 3-Macaw Speech start its microphone activity on API 34+ (D74)", Build.VERSION.SDK_INT >= 34, allowActivityStarts)
                 // A visible Stove screen lets 3-Macaw Speech start its microphone service (API 34+, roadmap D74).
@@ -763,6 +879,18 @@ class ResidentListenerDeviceTest {
 
     private fun subText(): String? = active(ResidentNotifications.LISTENING_ID)?.extras?.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()
 
+    /** Some text view of the settings screen [listening] keeps open contains [text]. */
+    private fun screenShows(text: String): Boolean {
+        var found = false
+        fun walk(view: android.view.View) {
+            if (found) return
+            if (view is TextView && view.text?.contains(text) == true) { found = true; return }
+            if (view is ViewGroup) for (index in 0 until view.childCount) walk(view.getChildAt(index))
+        }
+        screen?.onActivity { walk(it.window.decorView) }
+        return found
+    }
+
     /** Settings screens other than the scenario's, opened from a notification. */
     private fun finishSettings() {
         val own = mutableListOf<Activity>(); screen?.onActivity { own += it }
@@ -802,11 +930,22 @@ class ResidentListenerDeviceTest {
         const val TAG = "StoveResidentTest"
         const val KEYWORD = "朱丽楠"
         const val EARLIER_DRAFT = "Earlier_voice_draft"
-        /** 3-Macaw Speech's log lines of roadmap D57, its voice input and its assistant sheet (`SpeechSessionBinders`, `VoiceInputActivity`, `AssistantActivity`). */
-        val YIELDS = Regex("yields the microphone to a takeover")
-        val RESUMES = Regex("resumes after the takeover")
+        /** Dictations in a row, at least the three rounds of the joint check with 3-Stone AI (P26). */
+        const val ROUNDS = 3
+        /**
+         * 3-Macaw Speech's log lines of roadmap D57 / its D230, its voice input and its assistant sheet (`SpeechSessionBinders`,
+         * `VoiceInputActivity`, `AssistantActivity`): "yields the microphone to a takeover" before 1.6.0, "yields the
+         * microphone (background, plugin)" and "resumes after plugin" since.
+         */
+        val YIELDS = Regex("Wake session \\S+ yields the microphone")
+        val RESUMES = Regex("Wake session \\S+ resumes after")
+        /** The lines of a background wake session that yields to a dictation (its D230 reason `listen`). */
+        val YIELDS_TO_LISTEN = Regex("yields the microphone \\(background, listen\\)")
+        val RESUMES_AFTER_LISTEN = Regex("resumes after listen")
         val VOICE_RESULT = Regex("Voice input result (-?\\d+) \\((\\d+) chars\\)")
         val ASSISTANT_RESULT = Regex("Dictation done \\((\\d+) chars")
         const val ASSISTANT_SHEET = "${MacawSpeech.PACKAGE}/.ui.assistant.AssistantActivity"
+        /** The file in Stove's external files directory that ends [holdsTheListenerForAJointCheck]. */
+        const val JOINT_STOP = "joint-stop"
     }
 }

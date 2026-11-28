@@ -1,6 +1,9 @@
 package io.github.supermonster003.autojs6.plugin.three.stove.agent.ui
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -11,6 +14,7 @@ import android.widget.LinearLayout
 import androidx.appcompat.app.AlertDialog
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.R
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.speech.ListeningDuration
+import io.github.supermonster003.autojs6.plugin.three.stove.agent.speech.MacawProbe
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.speech.MacawSpeech
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.speech.ResidentAvailability
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.speech.ResidentKeywords
@@ -27,6 +31,7 @@ import io.github.supermonster003.autojs6.plugin.three.stove.agent.ui.kit.*
  * 3-Macaw Speech can serve it is probed on every resume (D71, D74). Turning it on checks for another resident listener,
  * asks for notifications and, once, for the overlay permission (D63) before enabling the component and starting its
  * listening time. The listening time and "only while charging" sit right below the switch and apply at once (D81, D82).
+ * While the background wake session has yielded the microphone to another dictation, the switch says so (D98).
  */
 internal class ResidentSettingsSection(private val activity: SettingsActivity) {
     private val kit get() = activity.kit
@@ -41,7 +46,15 @@ internal class ResidentSettingsSection(private val activity: SettingsActivity) {
     private lateinit var sensitivity: ChoiceRow
     /** Null while probing. */
     internal var availability: ResidentAvailability? = null; private set
+    /** The last probe of 3-Macaw Speech, exposed for instrumentation (how the wake session opens, D98). */
+    internal var probe: MacawProbe? = null; private set
     private var cancelProbe: (() -> Unit)? = null
+    /** The state the running listener shows (D98): read on every resume, then from its announcements while in front. */
+    private var shown: ResidentNotifications.State? = null
+    private val stateChanges = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) { shown = ResidentNotifications.stateOf(intent); render() }
+    }
+    private var watchingState = false
     /** The overlay settings screen is open on behalf of the switch; returning finishes turning it on. */
     internal var awaitingOverlay = false
     /** The last dialog of this section, exposed for instrumentation. */
@@ -81,16 +94,32 @@ internal class ResidentSettingsSection(private val activity: SettingsActivity) {
     /** Every resume: the component state may have changed elsewhere (notification Turn off) and 3-Macaw Speech may have too. */
     fun resume() {
         if (awaitingOverlay) { awaitingOverlay = false; enable() }
+        watchState()
+        shown = ResidentNotifications.shownState(activity)
         render()
         cancelProbe?.invoke()
         cancelProbe = MacawSpeech.probe(activity) { probe ->
             cancelProbe = null
+            this.probe = probe
             availability = ResidentAvailability.of(probe)
             render()
         }
     }
 
-    fun stop() { cancelProbe?.invoke(); cancelProbe = null; dialog?.dismiss(); dialog = null }
+    fun stop() {
+        cancelProbe?.invoke(); cancelProbe = null; dialog?.dismiss(); dialog = null
+        if (watchingState) { runCatching { activity.unregisterReceiver(stateChanges) }; watchingState = false }
+    }
+
+    private fun watchState() {
+        if (watchingState) return
+        val filter = IntentFilter(ResidentNotifications.ACTION_STATE)
+        watchingState = runCatching {
+            if (Build.VERSION.SDK_INT >= 33) activity.registerReceiver(stateChanges, filter, Context.RECEIVER_NOT_EXPORTED)
+            // Before API 33 a runtime receiver cannot be private; a forged broadcast could only change this one line of text.
+            else @Suppress("UnspecifiedRegisterReceiverFlag") activity.registerReceiver(stateChanges, filter)
+        }.isSuccess
+    }
 
     private fun render() {
         val on = ResidentListener.enabled(activity)
@@ -105,7 +134,10 @@ internal class ResidentSettingsSection(private val activity: SettingsActivity) {
                 // An enabled listener with a listening time says when it ends (D81).
                 val note = activity.getString(R.string.settings_resident_note, settings.keywords.first())
                 val deadline = settings.deadline?.takeIf { on && !settings.expired(System.currentTimeMillis()) }
-                if (deadline == null) note else note + "\n" + ResidentNotifications.until(activity, deadline)
+                // Another dictation holds the microphone and the listener resumes after it (D98).
+                val yielded = on && shown == ResidentNotifications.State.YIELDED
+                listOfNotNull(note, deadline?.let { ResidentNotifications.until(activity, it) },
+                    activity.getString(R.string.resident_yielded).takeIf { yielded }).joinToString("\n")
             }
         })
         // An enabled listener can always be turned off, even when 3-Macaw Speech lost a model meanwhile.

@@ -80,6 +80,6 @@ ai.agent.result({ characters: text.codePointCount(0, text.length()) });
 
 **常駐監聽停止的原因**
 
-常駐監聽不隨開機啟動, 開啟任務台或設定後恢復. ColorOS 或 MIUI 上需要允許自動啟動並加入電池白名單, 否則常駐服務可能被系統結束; 其他應用程式錄音時也無法辨識喚醒詞.
+常駐監聽不隨開機啟動, 開啟任務台或設定後恢復. ColorOS 或 MIUI 上需要允許自動啟動並加入電池白名單, 否則常駐服務可能被系統結束; 其他應用程式自行錄音時也無法辨識喚醒詞. 其他應用程式或指令碼透過 3-Macaw Speech 聽寫時常駐監聽只是暫停, 聽寫結束後自動繼續 (需要 3-Macaw Speech 1.6.0 以上版本).
 
 工具清單, 指令碼登記格式與權限說明見 [專案主頁](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent).

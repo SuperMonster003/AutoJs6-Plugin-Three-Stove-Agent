@@ -80,6 +80,6 @@ A model that loads is not guaranteed to complete tasks, so start with simple tas
 
 **Why resident listening stops**
 
-Resident listening does not start at boot and resumes when the workbench or Settings is opened. On ColorOS or MIUI, allow auto-start and add the app to the battery whitelist, otherwise the system may stop the resident service; the wake word also cannot be recognized while another app is recording.
+Resident listening does not start at boot and resumes when the workbench or Settings is opened. On ColorOS or MIUI, allow auto-start and add the app to the battery whitelist, otherwise the system may stop the resident service; the wake word also cannot be recognized while another app records on its own. When another app or a script dictates through 3-Macaw Speech, resident listening only pauses and continues by itself once the dictation ends (3-Macaw Speech 1.6.0 or later).
 
 See the [project page](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent) for the tool list, the script registration format and permission details.

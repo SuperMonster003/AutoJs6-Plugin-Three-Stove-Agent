@@ -75,11 +75,21 @@ internal object MacawSpeech {
         return { main.post { if (!finished) { finished = true; main.removeCallbacksAndMessages(null); if (bound) runCatching { app.unbindService(connection) } } } }
     }
 
+    /** `speechMaxContractVersion`, absent before 3-Macaw Speech 1.3.0. */
+    fun maxContractVersion(capabilities: Bundle): Int? =
+        if (capabilities.containsKey(SpeechCapabilityKeys.MAX_CONTRACT_VERSION)) capabilities.getInt(SpeechCapabilityKeys.MAX_CONTRACT_VERSION) else null
+
+    /** How the resident listener opens its wake session with these capabilities (D98); null when no version is shared. */
+    fun wakeMode(capabilities: Bundle): ResidentWakeMode? = ResidentWakeMode.of(
+        capabilities.getInt(SpeechCapabilityKeys.CONTRACT_VERSION, -1).takeIf { it >= 0 }, maxContractVersion(capabilities),
+        capabilities.getStringArray(SpeechCapabilityKeys.FEATURES)?.toSet().orEmpty())
+
     /** One probe over a bound plugin; Binder calls, never on the main thread. */
     fun read(plugin: ISpeechPlugin): MacawProbe {
         val capabilities = plugin.capabilities ?: Bundle()
         fun installedModels(kind: String) = plugin.listModels(Bundle().apply {
-            putInt(SpeechContract.KEY_CONTRACT_VERSION, SpeechContract.CONTRACT_VERSION)
+            // A method of version 1: 3-Macaw Speech 1.5.0 and earlier refuse a later version (D98).
+            putInt(SpeechContract.KEY_CONTRACT_VERSION, SpeechContract.CALL_VERSION_1)
             putString(SpeechOptionKeys.KIND, kind); putBoolean(SpeechOptionKeys.INSTALLED, true)
         })?.let { answer ->
             @Suppress("DEPRECATION") answer.getParcelableArrayList<Bundle>(SpeechResultKeys.MODELS)?.size
@@ -87,6 +97,7 @@ internal object MacawSpeech {
         return MacawProbe(
             installed = true, bound = true,
             contractVersion = capabilities.getInt(SpeechCapabilityKeys.CONTRACT_VERSION, -1).takeIf { it >= 0 },
+            maxContractVersion = maxContractVersion(capabilities),
             features = capabilities.getStringArray(SpeechCapabilityKeys.FEATURES)?.toSet().orEmpty(),
             microphoneGranted = capabilities.getBoolean(SpeechCapabilityKeys.MICROPHONE_GRANTED, false),
             wakeModels = installedModels(SpeechContract.KIND_KWS),

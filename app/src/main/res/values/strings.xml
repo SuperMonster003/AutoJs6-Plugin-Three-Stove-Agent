@@ -325,6 +325,7 @@
     <string name="resident_turn_off">Turn off</string>
     <string name="resident_until">Turns off at %1$s</string>
     <string name="resident_waiting">Say %1$s to wake</string>
+    <string name="resident_yielded">Paused: another dictation is using the microphone; continues when it ends</string>
     <string name="risk_add_keyword">Add a keyword</string>
     <string name="risk_add_package">Add a payment app package name</string>
     <string name="risk_builtin">Built in</string>

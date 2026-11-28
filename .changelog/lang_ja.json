@@ -5,6 +5,15 @@
   "changelog_label_improvement": "改善",
   "changelog_label_dependency": "依存関係",
   "$data": {
+    "v1.5.0": {
+      "released_date": "2026/11/28",
+      "improvement": [
+        "常時待ち受けがオンの間, 他のアプリやスクリプトが 3-Macaw Speech で音声入力しても (3-Stone AI の音声会話, スクリプトの speech.listen, 3-Macaw Speech 自身の音声入力など) マイク使用中になりません: 常時待ち受けが自動で一時停止し, 通知と設定ページに \"一時停止中: 別の音声入力がマイクを使用しています\" と表示され, 音声入力が終わるとウェイクワードの待ち受けを再開します. 3-Macaw Speech 1.6.0 以降が必要で, それより前のバージョンではこれまでどおりの動作です"
+      ],
+      "dependency": [
+        "speech-api ローカルモジュールを契約バージョン 3 に更新 (出典: AutoJs6 ホストビルド 1b95cc0201, ハッシュ固定), 常時待ち受けはこれで 3-Macaw Speech のバックグラウンド起動ワードセッションを開きます"
+      ]
+    },
     "v1.4.1": {
       "released_date": "2026/11/20",
       "fix": [

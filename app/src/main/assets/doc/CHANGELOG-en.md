@@ -4,6 +4,13 @@
 
 ******
 
+# v1.5.0
+
+###### 2026/11/28
+
+* `Improvement` While resident listening is on, other apps and scripts that dictate through 3-Macaw Speech (for example the voice conversation of 3-Stone AI, a script's speech.listen or 3-Macaw Speech's own voice input) no longer find the microphone busy: resident listening pauses, its notification and the settings page say "Paused: another dictation is using the microphone", and it waits for the wake word again once the dictation ends. Requires 3-Macaw Speech 1.6.0 or later; earlier versions keep the previous behavior
+* `Dependency` Upgrade the speech-api local module to contract version 3 (from AutoJs6 host build 1b95cc0201, hash-locked); resident listening opens the background wake session of 3-Macaw Speech with it
+
 # v1.4.1
 
 ###### 2026/11/20

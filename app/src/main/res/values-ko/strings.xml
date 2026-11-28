@@ -325,6 +325,7 @@
     <string name="resident_turn_off">끄기</string>
     <string name="resident_until">%1$s에 자동으로 꺼짐</string>
     <string name="resident_waiting">%1$s 라고 말하면 깨어납니다</string>
+    <string name="resident_yielded">일시 중지됨: 다른 받아쓰기가 마이크를 사용 중입니다; 끝나면 계속합니다</string>
     <string name="risk_add_keyword">키워드 추가</string>
     <string name="risk_add_package">결제 앱 패키지 이름 추가</string>
     <string name="risk_builtin">기본 제공</string>

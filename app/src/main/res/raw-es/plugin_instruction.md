@@ -80,6 +80,6 @@ Que un modelo se cargue no garantiza que complete tareas; empiece con tareas sen
 
 **Motivos por los que se detiene la escucha permanente**
 
-La escucha permanente no se inicia con el arranque y se reanuda al abrir la pantalla de tareas o los ajustes. En ColorOS o MIUI, permita el inicio automático y añada la aplicación a la lista blanca de batería; de lo contrario, el sistema puede detener el servicio permanente. Tampoco se reconoce la palabra de activación mientras otra aplicación graba.
+La escucha permanente no se inicia con el arranque y se reanuda al abrir la pantalla de tareas o los ajustes. En ColorOS o MIUI, permita el inicio automático y añada la aplicación a la lista blanca de batería; de lo contrario, el sistema puede detener el servicio permanente. Tampoco se reconoce la palabra de activación mientras otra aplicación graba por su cuenta. Cuando otra aplicación o un script dicta con 3-Macaw Speech, la escucha permanente solo se pausa y continúa automáticamente al terminar el dictado (3-Macaw Speech 1.6.0 o posterior).
 
 La lista de herramientas, el formato de registro de scripts y los detalles de permisos están en la [página del proyecto](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent).
