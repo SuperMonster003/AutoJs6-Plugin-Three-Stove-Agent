@@ -125,6 +125,8 @@ MCP 插件 `AutoJs6-Plugin-MCP-Server` 1.0.2 (build 68), 平台版本插件 `1.8
 | D95 | 导出范围与 sensitive | 宿主 settings D24 写的是 "`SettingsStore` 与 `AppearancePreferences` 两种存储合为一个文档, API 密钥使 `sensitive` 为 true": 本插件不持有模型凭据 (D3 / D4), 唯一的 API 密钥是 MCP 服务器的 Bearer 令牌 (P10, 在 Keystore 加密的 `mcp-profiles.enc` 中), 所以 MCP 配置作为第三个 store 一并导出, 任一配置带令牌时 `sensitive` 为 true, 没有令牌时不封信封; 导入的令牌经 `McpRepository` 用本机 Keystore 重新加密. 不导出: 模型选择 (D46, 本机模型随设备而异), 脚本根目录 (路径随设备而异), 语音输入是否优先用 3-Macaw Speech (这两项是界面进程的 SharedPreferences, provider 所在的 `:agent` 进程不读写), 悬浮球的位置与草稿, 常驻监听 (组件状态, 依赖 3-Macaw Speech 与权限), 更新检查记录, 预设 (已有 "导出 JSON"), 记忆, 任务历史与工作台草稿. 宿主 settings 附录 C Q66 待拍板 (推荐三个 store, 已先行); 改选只导出两种存储时删去 `mcp` store (约 40 行与 2 项测试), `sensitive` 恒为 false, 宿主 settings 第 6 节验收 二期-3 的 sensitive 文件数由 2 改为 1. (子会话 settings-p18 2026-11-05) |
 | D96 | provider 的进程与导入后的生效方式 | provider 在 `:agent` 进程 (与 `AgentRuntime`, 任务循环和悬浮球同进程), 读写经 `SettingsRepository` / `McpRepository` 的磁盘线程 (binder 线程等待结果, 整次调用限 8 s, 给契约的 10 s 留出余量), 所以任务台, 设置页与悬浮球即时看到导入的设置, 与设置页保存相同; 外观文件在每次界面启动时读取, 下次打开插件界面时生效. MCP 配置的替换与 MCP 设置页一样要先取得维护锁 (`beginMaintenance`): 有任务运行或读出后 revision 已变时不写, 这些条目计 skipped, 任务结束后重新导入即可. 不需要重启进程 (`restartNeeded` 恒为 false, 不覆盖 `restartProcessAfterImport`). 悬浮球开关导入为开时, 新手机要先授予悬浮窗权限才显示 (与设置页一致). (子会话 settings-p18 2026-11-05) |
 | D97 | 撤销导入时恢复完全访问 | 宿主 "撤销上次导入" 交还的是本机在那次导入之前的内部备份 (`exportSettings` 的 `purpose = backup`), 内容只来自这台手机, 所以 `importSettings` 的 `purpose = undo` (common-plugin-api 1.1.1, `Request.isUndo`) 时 `accessMode` 的 `full` 照写 (`fullAccess = true`, 关审慎), 其余规则与导入相同; `purpose = import` 或未带该值 (6.8.0 宿主) 时仍按 D94 计 skipped. 起因: 宿主 settings 第 6 节验收 二期-3 在 OnePlus 上发现, 导入前开着完全访问时撤销导入后完全访问回不来. 宿主 settings 附录 C Q70 维护者选非推荐项 (契约加 purpose, 2026-11-05 17:24), Q73 选推荐项 (common-plugin-api 1.1.1, 只有本插件换 AAR, 3-Macaw Speech 与 MCP Server 保持 1.1.0). (子会话 settings-p19-3 2026-11-05) |
+| D98 | 常驻监听用契约 v3 的后台唤醒会话 (P26) | `libs/speech-api.aar` 换为宿主 `1b95cc0201` 的契约 v3 (51,621 B, SHA-256 `ad3dff26...`, 取代 D69 的 v1 副本), 最低宿主版本不变. 探测 3-Macaw Speech 时读 `speechContractVersion` 与 `speechMaxContractVersion`, 经 `SpeechContract.negotiate` 得到共同版本; 共同版本 >= 3 且功能里有 `speechBackgroundWake` (3-Macaw Speech 1.6.0 起) 时, 以 `contractVersion = CALL_VERSION_3` 与 `background = true` 打开唤醒会话 (`ResidentWakeMode.BACKGROUND`); 否则以 `CALL_VERSION_1` 打开前台会话, 行为与 1.4.x 相同 (`FOREGROUND`); 没有共同版本时为 MACAW_INCOMPATIBLE. 探测用的 `listModels` 也写 `CALL_VERSION_1`: 换 AAR 后 `CONTRACT_VERSION` 是 3, 3-Macaw Speech 1.5.0 及更早对 3 报 PLUGIN_INCOMPATIBLE. 后台持有者被任何麦克风会话暂停 (3-Macaw Speech D228 - D230), 对方 (3-Stone AI 的语音对话, 脚本的 `speech.listen`, 3-Macaw Speech 自己的弹层) 得到 ready 而不是 SESSION_BUSY; 本插件收到 `onPaused` 时把 "等待唤醒词" 显示为 "已暂停: 另一个听写正在使用麦克风" (`resident_yielded`, 常驻通知与设置页开关说明), `onResumed` 时恢复. thenListen 轮次 (命中到结束) 期间对方仍得到 SESSION_BUSY, 这是 3-Macaw Speech 的规则, 不变. 不改: 三方互斥 (D73 / 3-Stone AI D31, Stove Q77 推荐保持), D81 / D82 (让出与恢复不重开会话, 所以 API 34+ 的 "点按继续" 不因此出现), 设置文件格式. (子会话 3-stove-resident-v3 2026-11-28) |
+| D99 | (派生) 让出状态在设置页的来源 | 常驻通知的 extras 带当前显示状态 (`RESIDENT_STATE`), 显示状态变化时服务向本包发广播 `RESIDENT_STATE_CHANGED` (带状态, `setPackage`, 设置页以 NOT_EXPORTED 注册); 设置页 resume 时从 `activeNotifications` 读, 之后用广播里的状态. 不在收到广播后再读通知: 系统发布通知是异步的, 那时可能还是旧状态. 让出只在 "等待唤醒词" 时显示 (`ResidentYield.shown`), 听写轮次, 充电暂停与 "点按继续" 的显示不变; 会话重开或停止时清掉让出状态 (3-Macaw Speech 在会话结束时不补发 resumed). (子会话 3-stove-resident-v3 2026-11-28) |
 
 由 D3 / D4 / D14 / D17 派生的硬约束:
 
@@ -328,6 +330,7 @@ AiAgentCapabilityKeys.kt          REQUIRES_HOST_VERSION, CONTRACT_VERSION, TOOL_
 | P21 (1.4.0) | 连接失败的原因与下一步: 读宿主 6.8.1 的有序广播回复, 横幅给出原因与下一步 | 插件 | 宿主 feedback-680 P3.2 / P3.3 |
 | P22 (1.4.1) | 点 "连接" 未送达时打开 AutoJs6; three-stove-agent-api 重放, 直接引用回复常量 | 插件 | 宿主 c8f814c5de; 宿主 feedback-680 P3.5 / P3.6 |
 | P25 (1.4.1) | provider 忽略 response_format 时的决策解析: 带围栏 / 前后文本的回复按第一个 JSON 对象接受 (EXTRACTED), 任务台说明一次 | 插件 | 插件 issue #1 |
+| P26 (1.5.0) | 常驻监听改用 speech-api 契约 v3 的后台唤醒会话: 别的应用经 3-Macaw Speech 听写时自动暂停并恢复, 不再让对方得到 SESSION_BUSY (D98, D99) | 插件 | 宿主 1b95cc0201 (speech-api v3); 3-Macaw Speech 1.6.0+ |
 
 当前验收状态 (2026-09-29): 原路线图 P0-P10 全部条目已有完成证据; 2026-09-27 另完成 D42-D46 (无障碍自动启动, 完全访问, 会话授权, Material 3 重设计, 模型独立于预设) 与同日的路线图审查 (P11, 8 个提交, 见会话记录). v1.2.0 已于 2026-09-28 发布 (P12), 1.3.0 为开发候选: P13 的风险识别配置, 预设导入导出, 观察工具补齐与任务结果分享已落地, 计划模式与 MCP 目录变更复核已实现但各缺一项真机 / 真实服务器证据, 其余为在线协议, 视觉, 语音与 ColorOS 的真机验收; 维护者体验反馈见 P14-P16. 最后一项 P9.1 Wi-Fi 双路径在当前热点自动连接临时关闭, 模型经蜂窝与原有 VPN 的受控条件下完成开关及回读; 不代表默认自动连网后的 VPN 跨网络切换失败已修复. P9.2 真实模型证据限定为 AiGoCode / gpt-5.6-sol 的初始图片与工具结果图片 Provider 探针. 旧失败和历史记录均保留, [最终 Wi-Fi 对照及边界](docs/dev/p91-wifi-acceptance-2026-09-26.md).
 
@@ -922,6 +925,28 @@ GitHub Release v1.0.0 已发布并校验实际资产; 官方索引 8aaca1c 已�
 
 验收条件: 带围栏回复的任务不再以 DECISION_UNPARSABLE 失败; 步骤记录可看出 EXTRACTED; 任务台出现一次说明; 纯 JSON 回复与既有失败路径的行为不变; 单元测试通过.
 
+## P26 (1.5.0): 常驻监听改用 speech-api 契约 v3 的后台唤醒会话 (3-stone 卡 B)
+
+目标: 3-Stone AI 手测 (2026-11-28, XQ-DQ72) 第 9 项: Stove 常驻监听开着时, 在 3-Stone AI 聊天页长按麦克风做语音对话, 每一轮都因 3-Macaw Speech 的麦克风被 Stove 的唤醒会话占着而得到 `SESSION_BUSY`, 退回系统识别弹层. 3-Macaw Speech 1.6.0 起提供后台唤醒会话 (契约 v3, `speechBackgroundWake`, 其 D228 - D230): 后台持有者在任何麦克风会话到来时让出, 对方结束后恢复. 本阶段让 Stove 用它 (D98, D99), 发布另出卡 (版本 1.5.0, 3-stone Q89: 3-Stone AI 1.9.0 等它发布).
+
+- [x] (插件) P26.1 暂存 v3 的 `libs/speech-api.aar` (宿主 `1b95cc0201`, 51,621 B, SHA-256 `ad3dff26233d43afac148fce5d2844b3d631694a0517060621bf2dc4d0e1639c`, 与 3-Stone AI 暂存的副本字节相同), 同步 `locks/host-api-aars.lock`, `libs/README.md` (新增 CALL_VERSION 的写法), `THIRD_PARTY_NOTICES.md`; 最低宿主版本不变. 证据: Gradle 配置期哈希校验通过 (两次构建); `ResidentWakeModeTest` 断言暂存的 `CONTRACT_VERSION` = 3 且 `ISpeechWakeCallback` 有 `onPaused` / `onResumed`.
+- [x] (插件) P26.2 协商: `ResidentWakeMode.of(speechContractVersion, speechMaxContractVersion, features)` 得到 BACKGROUND (`CALL_VERSION_3` + `background`) 或 FOREGROUND (`CALL_VERSION_1`), 没有共同版本时 null (`ResidentAvailability` 为 MACAW_INCOMPATIBLE); `MacawProbe.maxContractVersion`, `MacawSpeech.wakeMode`; 探测的 `listModels` 改写 `CALL_VERSION_1`; 服务打开会话时记 `Opening the wake session: background, contract version 3` (或 foreground, 1).
+- [x] (插件) P26.3 暂停与恢复: `WakeEvents.onPaused` / `onResumed` (记原因 listen / wake / plugin), `ResidentYield` 只在 "等待唤醒词" 时把显示状态换成 YIELDED; 常驻通知文案 `resident_yielded` (11 个 values 目录, 十语言见附录 K); 通知 extras 带状态, 状态变化时向本包广播, 设置页开关说明在让出期间加一行同样的文案 (D99); 会话重开与停止时清掉让出状态.
+- [x] (测试) P26.4 JVM: `ResidentWakeModeTest` 8 例 (v3 AAR, Macaw 1.6+ 走 BACKGROUND, 更早走 FOREGROUND 且调用版本低于暂存契约, 无共同版本为 null, 新旧探测都 READY, YIELDED 的显示与恢复, 暂停先于轮次结束到达, reset); 全量 756 例 0 失败 1 跳过 (既有的性能开关); `ResidentRulesTest` 9, `ResidentLimitsTest` 6, `ApplicationTextPunctuationTest` 通过 (工作机, 2026-11-28 14:40 与 14:43).
+- [x] (真机) P26.5 设备测试 (`device_resident_check.py`, 默认项不出声): 新用例 `anotherDictationPausesTheListenerInsteadOfFindingItBusy` 在仪器进程里以另一个客户端 (`MacawDictationClient`, 与 Stove 同 uid 也行: 3-Macaw Speech 的仲裁不看 uid) 连开 3 次听写, 每次都 ready, 让出期间通知与设置页开关说明显示 `resident_yielded`, 每次取消后回到 "等待唤醒词"; `macawTakeover` 在 BACKGROUND 时断言弹层期间显示 YIELDED, 日志正则改为 1.6.x 的 `yields the microphone` / `resumes after`. 结果 (Stove build 462 = 1.5.0 开发版):
+  - 小米平板 23046RP50C `968e9f18` (API 35, HyperOS; 3-Macaw Speech 1.6.3 调试包 vc 200): 12 / 12 PASS; mode=background, readyMs 221 / 232 / 229, pausedShownMs 1, resumedShownMs 261 / 331 / 324, 3-Macaw Speech 让出 / 恢复各 3 次.
+  - XQ-AT72 `QV710AF65F` (API 31; 3-Macaw Speech 1.6.1 vc 196): 11 PASS 1 SKIP (悬浮卡用例未授予悬浮窗权限); background, readyMs 183, pausedShownMs 1, resumedShownMs 201, 让出 / 恢复各 3 次.
+  - G8441 `BH900ASK9E` (API 28; 3-Macaw Speech 1.6.0 vc 191): 11 PASS 1 SKIP (同上); background, readyMs 301, pausedShownMs 2, resumedShownMs 210, 让出 / 恢复各 3 次.
+  - Redmi 22120RN86C `bek749scrwv4wo8h` (API 33; 3-Macaw Speech 1.5.0 vc 177): 11 PASS 1 SKIP (同上); mode=foreground, 对方听写得到 `SESSION_BUSY`, 监听保持等待 (v1 回退与 1.4.x 相同).
+  - 平板上既有用例 `onlyWhileChargingPausesUnpluggedAndContinuesPluggedIn` 的 backgroundMs=729181 不是恢复耗时: 测试进程与 `:agent` 被 HyperOS SmartPower 置为 idle 约 12 分钟 (Stove 在这台平板上 `RUN_ANY_IN_BACKGROUND` = ignore, 61 天前已是), 唤醒会话在接上电源后 0.5 s 已重开; 与本阶段无关.
+- [x] (真机) P26.6 声学 (维护者 2026-11-28 同意在平板上出声, 媒体音量 60 / 150, 跑完恢复 0), 小米平板 `968e9f18`, 3-Macaw Speech 1.6.3 调试包: `--acoustic` 3 / 3 PASS: 新用例让出 3 次 (readyMs 233, resumedShownMs 218) 之后经扬声器播放唤醒词 2274 ms 命中; 唤醒词与下一句成为任务台草稿 (hitMs 1981, 9 字) 与悬浮卡草稿 (hitMs 2009, 空轮还原 7964 ms); `--macaw-takeover sheet` 1 / 1 PASS: 弹层前命中 1743 ms, 弹层打开 268 ms 内让出且通知显示 YIELDED (`yieldedShown=true`), 弹层期间 0 次命中, 弹层听写结果 RESULT_OK 9 字, 关闭后 154 ms 恢复, 之后 1870 ms 命中; 3-Macaw Speech 让出 / 恢复各 1 次. 之后媒体音量为 0 / 150.
+- [x] (联合) P26.7 与 3-Stone AI 联合核对 (即其手测第 9 项): XQ-DQ72 约 36 小时后才上线, 维护者 2026-11-28 选在平板上自动跑: 3-Stone AI HEAD `4824468` (vc 385, 与 XQ-DQ72 上的调试包相同) 的干净导出构建调试包与测试包, 覆盖安装到平板 (从 379 覆盖, 数据保留, 不装回), Stove 常驻监听 (后台会话) 开着时跑其 `conversation-local-live` (经真实会话与本机模型连续 10 轮). 脚本 `.python/device_resident_joint_check.py`: Android 14+ 的 shell 不能切换别的应用的组件状态, 所以由 Stove 的仪器用例 `holdsTheListenerForAJointCheck` 从设置页打开开关, 回到桌面后持有, 脚本调用 3-Stone AI 仓库或导出副本里的 `device_speech_check.py`, 结束后用 `joint-stop` 文件收尾; 只打印次数与状态序列, XQ-DQ72 上线后可原样复用. 结果 (小米平板 `968e9f18`, API 35 HyperOS, Stove build 462, 3-Macaw Speech 1.6.3 调试包, 3-Stone AI vc 385, 本机模型 LiteRT): PASS; 3-Stone AI 10 / 10 轮都经会话听写 (`liveRounds=10`, `sheetFallbacks=0`, 第 11 轮无声结束对话); Stove 暂停 11 次, 恢复 11 次 (每轮 8.2 - 9.0 s), 通知状态序列 WAITING > YIELDED 交替 11 次后停在 WAITING; 3-Macaw Speech 让出 (background, listen) / 恢复各 11 次; 识别弹层启动 0 次, 唤醒会话被拒 0 次, 草稿 0 个. 之后媒体音量为 0 / 150, 3-Stone AI 测试包已由其脚本卸载.
+- [x] (文档) P26.8 README 用法第 11 步与插件说明 FAQ 第 4 条 (十语言): 经 3-Macaw Speech 听写时自动暂停并继续 (需要 1.6.0+, 更早的版本对方仍提示麦克风被占用), 其他应用自己录音时仍听不到唤醒词; changelog v1.5.0 improvement + dependency (十语言, `released_date` 先填 2026/11/28, 发布卡改为实际日期); `VERSION_NAME` 升为 1.5.0 (Stove Q78 先行); `generate_markdown.py --check` MARKDOWN_OK (10 语言, 36 个产物).
+- [x] (交接) P26.9 `D:/idea-projects/.claude/boards/notes/3-stone/stove-resident-v3-handoff.md`: 维护者手测清单 6 项 (通知与设置页观感, 阿拉伯语观感, 数字助理, 真人唤醒, 文案), 已由测试覆盖的项, 联合核对结果, 给发布卡的交接 (版本号与日期占位, AAR, 发布顺序, 设备现状, 3-Stone AI 的 `live-busy` 用例在 Stove 1.5.0 + Macaw 1.6.0+ 上无法再复现).
+- [ ] (维护者) P26.10 手测 6 项 (交接文件第 1 节).
+
+验收条件: Macaw 1.6.0+ 时 Stove 以后台会话监听, 另一个客户端听写得到 ready 而不是 SESSION_BUSY, 让出期间通知与设置页说明已暂停, 对方结束后恢复, 唤醒词仍能命中; Macaw 1.5.0 及更早行为不变; API 31 / 33 / 35 (含 HyperOS) 各一台真机通过; 与 3-Stone AI 的语音对话联合核对 0 次弹层; 单元测试与生成检查通过.
+
 ## 附录 A: 脚本 API 草案
 
 ### A.1 命名与通用约定
@@ -1412,6 +1437,29 @@ budget: steps 7/40, model calls 8/60, elapsed 1m12s/10m
 - 影响条目: P19.3 (G8441 一半), README 本地模型 FAQ.
 - 2026-11-06 后续: 宿主 issue #589 的报告者 (OnePlus PLC110, Dimensity 9400+) 用 gemma-4-E2B 也遇到 MODEL_TIMEOUT, 但实测同级设备只需十几秒 (见 P24). 维护者选 "A + 宿主短连接时限": 不改 300 s 契约 (选项 B / C 仍不做), 插件写明超时原因与对策并显示等待时间, 宿主把握手 / 列目标的等待限制在 20 s 内.
 
+### Q77 (P26, 1.5.0 发布前): 改用后台唤醒会话后, 三个常驻监听应用的互斥 (D73 / 3-Stone AI D31) 是否保留 (推荐: 保留; 看板记为 Stove Q77)
+
+- 背景: 3-Macaw Speech 的后台唤醒会话 (契约 v3) 在技术上允许多个后台持有者共用录音, 但 "3-Stone AI, 3-Stove Agent 与 3-Macaw Speech 同一时间只能有一个常驻监听" 是三个应用共同的界面约定 (开关前的冲突对话框, README 文案, `RESIDENT_LISTENER` 组件查询), 本阶段不涉及它.
+- 选项 A (推荐, 已先行): 保持互斥, 不改代码与文案. 返工量: 无.
+- 选项 B: 放开互斥, 允许两个应用同时常驻监听: 三个仓库都要改约定, 冲突对话框与 README (十语言), 还要定唤醒词冲突与通知的规则, 约 1 - 2 天, 另立卡.
+- 影响条目: P26.3 (不变), D73.
+
+### Q78 (P26, 1.5.0 发布前): 开发卡就把 `VERSION_NAME` 升到 1.5.0 (推荐: 现在升; 看板记为 Stove Q78)
+
+- 背景: 卡片写 "VERSION_NAME 本卡不改", 但本仓库的生成器 (`validate_version_alignment`) 要求 changelog 最新条目等于 `VERSION_NAME`, AGENTS 第 13 节又要求涉及 improvement / dependency 的提交更新当前版本的条目; 1.4.0 与 1.4.1 都是第一个改动提交就升版本.
+- 选项 A (推荐, 已先行): 现在升到 1.5.0, changelog v1.5.0 的 `released_date` 先填 2026/11/28, 发布卡只改日期并重新生成. 返工量: 无.
+- 选项 B: 不升, 改生成器允许尚未发布的新条目: 要改 `generate_markdown.py`, 其测试与 CI 检查, 约 1 小时; 发布卡再升版本.
+- 选项 C: 不加 v1.5.0 条目, 留给发布卡: 违反 AGENTS 第 13 节, 推送后 CI 的生成检查也会失败, 不建议.
+- 影响条目: P26.8, 发布卡.
+
+### Q79 (P26, 1.5.0 发布前): API 33 的后台会话覆盖 (推荐: 以 API 31 / 35 的后台结果与 API 33 的回退结果为准; 看板记为 Stove Q79)
+
+- 背景: 卡片要求 API 31, 33, 35 各一台真机. 在线的 API 33 真机只有 Redmi `bek749scrwv4wo8h`, 装的是 3-Macaw Speech 1.5.0 正式包 (正好用于核对 v1 回退, 升级后无法降级回去), 另一台 API 33 的 XQ-DQ72 约 36 小时后才上线. 后台会话在 API 28 / 31 / 35 三台上都通过, 与 API 33 相关的差别 (后台麦克风限制) 分别落在 API 31 与 API 34+ 两侧.
+- 选项 A (推荐, 已先行): 以 API 28 / 31 / 35 的后台结果与 API 33 的回退结果为准, XQ-DQ72 上线后随 3-Stone AI 手测第 9 项的复测一并看到 API 33 的后台会话. 返工量: 无.
+- 选项 B: 在 API 33 模拟器上装 3-Macaw Speech 1.6.x 并下载唤醒词与识别模型后补跑默认项, 约 40 分钟 (模型下载与冷启动).
+- 选项 C: 等 XQ-DQ72 上线后补跑设备测试 (要在主力机上装 Stove 测试包, 先问维护者).
+- 影响条目: P26.5.
+
 ---
 
 ## 附录 H: 证据等级与退路
@@ -1482,6 +1530,7 @@ P17.7 先定下的文案, 供 3-Macaw Speech (其 D67) 与 3-Stone AI (其 D39) 
 | `resident_paused` (常驻通知) | Paused while not charging; continues when plugged in | 未在充电, 已暂停; 接上电源后继续 | 未在充電, 已暫停; 接上電源後繼續 | 充電していないため一時停止中; 電源につなぐと再開します | 충전 중이 아니어서 일시 중지됨; 전원을 연결하면 계속합니다 | En pausa sin carga; continúa al conectar el cargador | En pause hors charge; reprend une fois l'appareil branché | Приостановлено без зарядки; продолжится после подключения питания | متوقف مؤقتا لأن الجهاز لا يشحن; يستأنف عند توصيل الشاحن |
 | `resident_blocked` (常驻通知) | Tap to continue listening: Android does not allow reopening the microphone in the background | 点此继续监听: Android 不允许在后台重新打开麦克风 | 點此繼續監聽: Android 不允許在背景重新開啟麥克風 | タップして待ち受けを続ける: Android はバックグラウンドでマイクを開き直すことを許可していません | 눌러서 계속 듣기: Android는 백그라운드에서 마이크를 다시 여는 것을 허용하지 않습니다 | Toca para seguir escuchando: Android no permite volver a abrir el micrófono en segundo plano | Touchez pour continuer l'écoute: Android n'autorise pas la réouverture du micro en arrière-plan | Нажмите, чтобы продолжить прослушивание: Android не позволяет снова включать микрофон в фоне | اضغط لمتابعة الاستماع: لا يسمح Android بإعادة فتح الميكروفون في الخلفية |
 | `resident_until` (通知副标题 / 开关说明) | Turns off at %1$s | %1$s 自动关闭 | %1$s 自動關閉 | %1$s に自動でオフ | %1$s에 자동으로 꺼짐 | Se desactiva a las %1$s | Désactivation à %1$s | Выключится в %1$s | يتوقف تلقائيا عند ⁨%1$s⁩ |
+| `resident_yielded` (常驻通知 / 开关说明, P26) | Paused: another dictation is using the microphone; continues when it ends | 已暂停: 另一个听写正在使用麦克风; 它结束后继续 | HK: 已暫停: 另一個聽寫正在使用麥克風; 它結束後繼續; TW: 已暫停: 另一個聽寫正在使用麥克風; 等它結束後繼續 | 一時停止中: 別の音声入力がマイクを使用しています; 終わると再開します | 일시 중지됨: 다른 받아쓰기가 마이크를 사용 중입니다; 끝나면 계속합니다 | En pausa: otro dictado está usando el micrófono; continúa cuando termine | En pause: une autre dictée utilise le micro; reprend quand elle se termine | Приостановлено: микрофон занят другой диктовкой; продолжится, когда она закончится | متوقف مؤقتا: إملاء آخر يستخدم الميكروفون; يستأنف عند انتهائه |
 
 ---
 
@@ -2315,3 +2364,13 @@ P5 会话完成 (2026-09-24): 原 P5 三节与 AVD/真机示例门槛已通过, 
 - 实现: `DecisionValidator.kt` (`DecisionRepairSession.parse` / `schemaIgnored`), `AgentRunner.kt` (`schemaIgnoredReported` + progress), `runner/texts.json` (`schema_ignored` 十语言). 宿主与 3-Stone AI 无改动.
 - 测试: 工作区 `--no-daemon` 模拟 Temurin 环境 `:app:assembleDebug :app:testDebugUnitTest` 通过 (107 个测试类, 743 例, 0 失败, 1 例既有跳过; `UnenforcedSchemaTest` 10 例, `RunnerPortsTest` 6 例, `DecisionParserTest` 25 例矩阵不变, `ApplicationTextPunctuationTest` 通过); `generate_markdown.py` 与 `--check` 通过 (10 语言, 36 个产物). 真机 / 真实 provider 未测 (P25.5).
 - 剩余: 不推送, 不打 tag, 不发版 (与 P22 - P24 一起由维护者决定). P25.5 真实 provider 复测未执行 (无智谱账号), 建议请报告者用 1.4.1 复测; 回复稿见会话汇报.
+
+### 2026-11-28: P26 常驻监听改用 speech-api 契约 v3 的后台唤醒会话 (3-stone 卡 B, build 463 起)
+
+- 来源: 3-Stone AI 语音一版的手测 (2026-11-28, XQ-DQ72) 第 9 项: Stove 常驻监听开着时 3-Stone AI 的语音对话每一轮都弹层. 3-stone 调度会话出卡 (`D:/idea-projects/.claude/boards/notes/3-stone/voice-1-fix-cards.md` 卡 B); 维护者 3-stone Q89 = B (3-Stone AI 1.9.0 等本插件改完), Q91 = A (开发卡提交后可推送 master 跑 CI, 不打 tag), Q92 = A (版本 1.5.0).
+- 决定: D98 (后台会话的协商与 CALL_VERSION 的写法, 旧 Macaw 回退 v1), D99 (让出状态在设置页的来源); 待决 Q77 (互斥保留), Q78 (现在升 1.5.0), Q79 (API 33 的后台覆盖), 均推荐项先行.
+- 实现: `ResidentRules.kt` (`ResidentWakeMode`, `ResidentYield`, `MacawProbe.maxContractVersion`), `MacawSpeech.kt`, `ResidentListenerService.kt` (`onPaused` / `onResumed`, 打开会话的模式日志, 状态广播), `ResidentNotifications.kt` (YIELDED, extras 与广播), `ui/ResidentSettingsSection.kt`, `resident_yielded` 11 个 values 目录; AAR, 锁文件, `libs/README.md`, `THIRD_PARTY_NOTICES.md`.
+- 测试: JVM 756 例 0 失败 (见 P26.4). 设备: 新用例与 `macawTakeover` 的 YIELDED 断言, 联合核对的持有用例 `holdsTheListenerForAJointCheck` (`-e agent.resident.holdSeconds`), 仪器进程里的 `MacawDictationClient`; 脚本 `device_resident_check.py` 加入新用例, 新脚本 `device_resident_joint_check.py`. 四台真机与声学结果见 P26.5 / P26.6, 联合核对见 P26.7.
+- 设备坑: Android 14+ 的 shell 不能切换别的应用的组件状态 (`pm enable` 报 SecurityException), 所以联合核对由 Stove 的仪器测试打开开关并持有; 小米平板上 Stove 是 `RUN_ANY_IN_BACKGROUND` = ignore, 测试进程在桌面时会被 SmartPower 置为 idle (既有充电用例的 backgroundMs 因此偏大, 不是恢复耗时).
+- 提交: `42d03e57` feat (build 463, 实现, 测试, 脚本, 文档与 changelog), 本记录 docs (build 464); 维护者 3-stone Q91 同意推送 master 跑 CI, 不打 tag.
+- 剩余: 发布另出卡 (版本号与日期占位见交接 `stove-resident-v3-handoff.md` 第 3 节); 维护者手测 6 项 (同一文件第 1 节, P26.10).
