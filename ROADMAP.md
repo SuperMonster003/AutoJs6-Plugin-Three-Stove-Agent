@@ -1460,6 +1460,14 @@ budget: steps 7/40, model calls 8/60, elapsed 1m12s/10m
 - 选项 C: 等 XQ-DQ72 上线后补跑设备测试 (要在主力机上装 Stove 测试包, 先问维护者).
 - 影响条目: P26.5.
 
+### Q80 (P26, 1.5.0 发布前): 推送后 API 24 模拟器作业在既有的锁屏悬浮确认用例一带失败 (推荐: 不改, 发布卡推送时再跑; 看板记为 Stove Q80)
+
+- 背景: `fd7c6791` 的 Build integrity (run 46121075750) 中单测与 APK, API 35, API 37.1 都通过; API 24 连续 3 次在 `WorkbenchActivityTest.floatingConfirmationSuppressesOnlyItsVisibleRequestAndRestoresAfterUnlock` (悬浮球 + 锁屏) 一带失败: 两次 adb 丢失 (run_main_suite 重启后再丢), 一次 `Overlay pointer event was injected` (注入触摸返回 false); 每次之前的 `ThemedPopupMenuTest` 都刷屏 `requestLayout() improperly called by MaterialCheckBox` 并用 2 - 4 分钟 (绿色运行里约 10 秒). 这条用例 2026-10-18 至 19 就在 API 24 的 CI 上出现过同样的整机静默与 adb 丢失 (P17 的会话记录). 同一 HEAD 在工作机的 AVD_API_24 (只读) 上单跑两例与连同 `ResidentListenerDeviceTest` 一起跑都通过 (18 项 0 失败, 42 s); 上一个绿色提交 `efe641b5` 当天重跑, API 24 通过, 但分到的是旧 runner 镜像 20261116.202.1, 失败的三次都是 20261122.9.1, 所以不能完全排除与本阶段有关.
+- 选项 A (推荐, 已先行): 不改, 发布卡推送时再跑; 仍失败就另出 CI 卡. 返工量: 无.
+- 选项 B: 现在另出 CI 卡排查 API 24 作业 (约 1 - 2 小时).
+- 选项 C: 让这条用例在 API 24 的 CI 上跳过 (约 15 分钟, 降低覆盖).
+- 影响条目: 发布卡 (要求 CI 全过).
+
 ---
 
 ## 附录 H: 证据等级与退路
@@ -2368,9 +2376,10 @@ P5 会话完成 (2026-09-24): 原 P5 三节与 AVD/真机示例门槛已通过, 
 ### 2026-11-28: P26 常驻监听改用 speech-api 契约 v3 的后台唤醒会话 (3-stone 卡 B, build 463 起)
 
 - 来源: 3-Stone AI 语音一版的手测 (2026-11-28, XQ-DQ72) 第 9 项: Stove 常驻监听开着时 3-Stone AI 的语音对话每一轮都弹层. 3-stone 调度会话出卡 (`D:/idea-projects/.claude/boards/notes/3-stone/voice-1-fix-cards.md` 卡 B); 维护者 3-stone Q89 = B (3-Stone AI 1.9.0 等本插件改完), Q91 = A (开发卡提交后可推送 master 跑 CI, 不打 tag), Q92 = A (版本 1.5.0).
-- 决定: D98 (后台会话的协商与 CALL_VERSION 的写法, 旧 Macaw 回退 v1), D99 (让出状态在设置页的来源); 待决 Q77 (互斥保留), Q78 (现在升 1.5.0), Q79 (API 33 的后台覆盖), 均推荐项先行.
+- 决定: D98 (后台会话的协商与 CALL_VERSION 的写法, 旧 Macaw 回退 v1), D99 (让出状态在设置页的来源); 待决 Q77 (互斥保留), Q78 (现在升 1.5.0), Q79 (API 33 的后台覆盖), Q80 (API 24 的 CI 作业), 均推荐项先行.
 - 实现: `ResidentRules.kt` (`ResidentWakeMode`, `ResidentYield`, `MacawProbe.maxContractVersion`), `MacawSpeech.kt`, `ResidentListenerService.kt` (`onPaused` / `onResumed`, 打开会话的模式日志, 状态广播), `ResidentNotifications.kt` (YIELDED, extras 与广播), `ui/ResidentSettingsSection.kt`, `resident_yielded` 11 个 values 目录; AAR, 锁文件, `libs/README.md`, `THIRD_PARTY_NOTICES.md`.
 - 测试: JVM 756 例 0 失败 (见 P26.4). 设备: 新用例与 `macawTakeover` 的 YIELDED 断言, 联合核对的持有用例 `holdsTheListenerForAJointCheck` (`-e agent.resident.holdSeconds`), 仪器进程里的 `MacawDictationClient`; 脚本 `device_resident_check.py` 加入新用例, 新脚本 `device_resident_joint_check.py`. 四台真机与声学结果见 P26.5 / P26.6, 联合核对见 P26.7.
 - 设备坑: Android 14+ 的 shell 不能切换别的应用的组件状态 (`pm enable` 报 SecurityException), 所以联合核对由 Stove 的仪器测试打开开关并持有; 小米平板上 Stove 是 `RUN_ANY_IN_BACKGROUND` = ignore, 测试进程在桌面时会被 SmartPower 置为 idle (既有充电用例的 backgroundMs 因此偏大, 不是恢复耗时).
-- 提交: `42d03e57` feat (build 463, 实现, 测试, 脚本, 文档与 changelog), 本记录 docs (build 464); 维护者 3-stone Q91 同意推送 master 跑 CI, 不打 tag.
+- 提交: `42d03e57` feat (build 463, 实现, 测试, 脚本, 文档与 changelog), `fd7c6791` 本记录 docs (build 464), 补记 Q80 (build 465); 维护者 3-stone Q91 同意推送 master 跑 CI, 不打 tag.
+- CI (run 46121075750, `fd7c6791`): Markdown integrity, Icon geometry, Icon Studio recipe 通过; Build integrity 的单测与 APK, API 35, API 37.1 通过, API 24 三次都在既有的锁屏悬浮确认用例一带失败, 见 Q80 (同一 HEAD 在工作机 API 24 模拟器上通过).
 - 剩余: 发布另出卡 (版本号与日期占位见交接 `stove-resident-v3-handoff.md` 第 3 节); 维护者手测 6 项 (同一文件第 1 节, P26.10).
