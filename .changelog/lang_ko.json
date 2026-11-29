@@ -5,6 +5,12 @@
   "changelog_label_improvement": "개선",
   "changelog_label_dependency": "의존성",
   "$data": {
+    "v1.5.1": {
+      "released_date": "2026/11/30",
+      "fix": [
+        "홈의 더 보기 메뉴가 열려 있는 동안 닫을 때까지 레이아웃이 계속 반복되어 배터리를 낭비하고 느린 기기에서는 버벅일 수 있던 문제를 수정 (1.3.0부터 모든 Android 버전에서 발생). 이제 메뉴가 표시된 뒤에는 반복하지 않음"
+      ]
+    },
     "v1.5.0": {
       "released_date": "2026/11/29",
       "improvement": [

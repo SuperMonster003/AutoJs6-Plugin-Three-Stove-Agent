@@ -5,6 +5,12 @@
   "changelog_label_improvement": "改善",
   "changelog_label_dependency": "依存関係",
   "$data": {
+    "v1.5.1": {
+      "released_date": "2026/11/30",
+      "fix": [
+        "ホームのその他メニューを開いている間, 閉じるまでレイアウトが繰り返され, 電池を無駄に消費し, 低速な端末では動作が重くなることがある問題を修正 (1.3.0 以降, すべての Android バージョンで発生). メニューの表示後はレイアウトを繰り返さなくなりました"
+      ]
+    },
     "v1.5.0": {
       "released_date": "2026/11/29",
       "improvement": [

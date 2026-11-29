@@ -5,6 +5,12 @@
   "changelog_label_improvement": "优化",
   "changelog_label_dependency": "依赖",
   "$data": {
+    "v1.5.1": {
+      "released_date": "2026/11/30",
+      "fix": [
+        "主页更多菜单打开期间一直重复排版, 直到菜单关闭才停止, 白白耗电, 较慢的设备上还可能卡顿的问题 (1.3.0 起, 各 Android 版本都有); 现在菜单显示后就不再重复排版"
+      ]
+    },
     "v1.5.0": {
       "released_date": "2026/11/29",
       "improvement": [

@@ -4,6 +4,12 @@
 
 ******
 
+# v1.5.1
+
+###### 2026/11/30
+
+* `Correctif` Tant que le menu Plus de l'écran d'accueil était ouvert, sa mise en page se répétait sans cesse jusqu'à sa fermeture, ce qui gaspillait la batterie et pouvait provoquer des saccades sur les appareils lents (depuis la version 1.3.0, sur toutes les versions d'Android); désormais, elle s'arrête une fois le menu affiché
+
 # v1.5.0
 
 ###### 2026/11/29

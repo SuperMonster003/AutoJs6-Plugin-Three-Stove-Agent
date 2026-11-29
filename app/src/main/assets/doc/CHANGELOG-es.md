@@ -4,6 +4,12 @@
 
 ******
 
+# v1.5.1
+
+###### 2026/11/30
+
+* `Corrección` Mientras el menú Más de la pantalla de inicio estaba abierto, su diseño se recalculaba sin cesar hasta cerrarlo, lo que gastaba batería de más y podía provocar tirones en dispositivos lentos (desde la versión 1.3.0, en todas las versiones de Android); ahora se detiene en cuanto el menú se muestra
+
 # v1.5.0
 
 ###### 2026/11/29

@@ -297,6 +297,12 @@ Les plans et l'avancement du plugin sont tenus sous forme de liste cochable dans
 
 ******
 
+#### v1.5.1
+
+_2026/11/30_
+
+- `Correctif` Tant que le menu Plus de l'écran d'accueil était ouvert, sa mise en page se répétait sans cesse jusqu'à sa fermeture, ce qui gaspillait la batterie et pouvait provoquer des saccades sur les appareils lents (depuis la version 1.3.0, sur toutes les versions d'Android); désormais, elle s'arrête une fois le menu affiché
+
 #### v1.5.0
 
 _2026/11/29_
@@ -318,16 +324,6 @@ _2026/11/20_
 - `Amélioration` Le menu en haut à droite de la page des paramètres ajoute "Ouvrir les paramètres généraux", qui ouvre la page des paramètres généraux de ce plugin dans AutoJs6 (nécessite AutoJs6 6.8.1 ou version ultérieure; les versions antérieures n'affichent pas cet élément de menu)
 - `Dépendance` Mise à niveau du module local three-stove-agent-api (build de l'hôte AutoJs6 52ba898be7, empreinte verrouillée); le résultat de la connexion lit directement ses constantes, dont le nouveau code de motif ROOTS_REJECTED (dossiers de scripts refusés)
 - `Dépendance` Ajout de Jetpack Compose BOM version 2026.09.00 et de androidx.activity:activity-compose version 1.12.2 (page Historique des versions)
-
-#### v1.4.0
-
-_2026/11/05_
-
-- `Note` L'export et l'import des paramètres avec AutoJs6 demandent AutoJs6 6.8.1 ou ultérieure (pas encore publiée); avec une version plus ancienne d'AutoJs6, cette version fonctionne comme la 1.3.0
-- `Fonctionnalité` Les paramètres du plugin peuvent être exportés et importés avec ceux d'AutoJs6, si bien qu'un nouveau téléphone ou une réinstallation n'oblige plus à tout reconfigurer: les groupes d'outils, les limites de tâche, les autorisations des opérations (Standard / Prudent), les interrupteurs de saisie vocale et de bulle flottante, la façon d'afficher les alertes en cas d'échec et les notifications de fin, vos propres noms de paquet et mots-clés de reconnaissance des risques, la langue, le mode sombre, la couleur du thème et les serveurs MCP (avec leurs jetons d'accès); le choix du modèle, les préréglages, l'historique des tâches et la mémoire n'en font pas partie. Quand un serveur MCP a un jeton d'accès, le plugin n'est pas sélectionné par défaut à l'export et, une fois sélectionné, AutoJs6 chiffre sa partie de l'archive (pour l'importer sur un autre téléphone, définissez un mot de passe à l'export). Un import n'active jamais l'accès complet; seuls les paramètres du téléphone lui-même le peuvent, et "Annuler la dernière importation" dans AutoJs6 rend l'accès complet que le téléphone avait avant cet import. Les paramètres importés s'appliquent aussitôt, tandis que la langue, le mode sombre et la couleur du thème s'appliquent à la prochaine ouverture d'un écran du plugin; les serveurs MCP importés s'ajoutent à la liste existante, mais tant qu'une tâche tourne ils ne sont pas remplacés: importez à nouveau une fois la tâche terminée. Sur un nouveau téléphone, la bulle flottante n'apparaît qu'après l'octroi de l'autorisation d'affichage par-dessus les autres applis
-- `Amélioration` Indications plus précises quand la connexion à AutoJs6 échoue: sans connexion après 15 secondes, 3-Stove Agent indique les étapes suivantes (si AutoJs6 n'est pas en cours d'exécution, des systèmes comme ColorOS ne laissent pas d'autres applications le démarrer en arrière-plan: touchez "Ouvrir AutoJs6" pour vous connecter; si cela ne suffit pas, vérifiez l'autorisation et l'activation dans le centre de plugins et mettez les deux applications à jour); avec AutoJs6 6.8.1 ou ultérieur, la raison donnée par AutoJs6 (par exemple désactivé) s'affiche avec la marche à suivre, et une demande qui n'a pas atteint AutoJs6 est signalée tout de suite, sans attendre 15 secondes
-- `Dépendance` Mise à niveau du module local common-plugin-api vers 1.1.1 (build de l'hôte AutoJs6 1676e7489d, empreinte verrouillée) pour l'export et l'import des paramètres
-- `Dépendance` Ajout de org.json version 20231013 (tests JVM uniquement)
 
 ##### Pour plus d'historique des versions
 

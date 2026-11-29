@@ -297,6 +297,12 @@ The plugin's plans and progress are maintained as a checkable list in ROADMAP.md
 
 ******
 
+#### v1.5.1
+
+_2026/11/30_
+
+- `Fix` While the More menu of the home screen was open it kept laying itself out again until it was closed, which wasted battery and could make slower devices stutter (since 1.3.0, on every Android version); it now stops once the menu is shown
+
 #### v1.5.0
 
 _2026/11/29_
@@ -318,16 +324,6 @@ _2026/11/20_
 - `Improvement` The menu at the top right of the settings page adds "Open general settings", which opens the general settings page of this plugin in AutoJs6 (requires AutoJs6 6.8.1 or later; earlier versions do not show the menu item)
 - `Dependency` Upgrade the three-stove-agent-api local module (from AutoJs6 host build 52ba898be7, hash-locked); the connection result now reads its constants directly, including the new reason code ROOTS_REJECTED (script directories not accepted)
 - `Dependency` Add Jetpack Compose BOM version 2026.09.00 and androidx.activity:activity-compose version 1.12.2 (release history page)
-
-#### v1.4.0
-
-_2026/11/05_
-
-- `Hint` Exporting and importing the settings together with AutoJs6 needs AutoJs6 6.8.1 or later (not released yet); with an earlier AutoJs6 this version works like 1.3.0
-- `Feature` The plugin's settings can be exported and imported together with AutoJs6's settings, so a new phone or a reinstall does not need them set up again: the tool groups, the task limits, the operation permissions (Standard / Cautious), the voice input and floating ball switches, how failure alerts and completion notifications are shown, your own package names and keywords for risk recognition, the language, dark mode, the theme color and the MCP servers (with their access tokens); the model choice, presets, task history and memory are not included. When an MCP server has an access token, the plugin is not selected by default when exporting, and once it is selected AutoJs6 encrypts its part of the archive (set a password when exporting to import it on another phone). An import never turns on full access; only the settings on the phone itself can, and "Undo last import" in AutoJs6 brings back the full access the phone had before that import. Imported settings apply at once, while the language, dark mode and theme color apply the next time a screen of the plugin opens; imported MCP servers join the existing list, and while a task runs the MCP servers are not replaced, so import again after the task ends. On a new phone the floating ball shows only after the overlay permission is granted
-- `Improvement` Clearer advice when connecting to AutoJs6 fails: after 15 seconds without a connection, 3-Stove Agent names the next steps (when AutoJs6 is not running, systems such as ColorOS do not let other apps start it in the background, so tap "Open AutoJs6" to connect; if that does not help, check authorization and the switch in the plugin center and update both apps); with AutoJs6 6.8.1 or later it shows the reason AutoJs6 gives (for example turned off) with what to do, and a request that did not reach AutoJs6 is reported at once instead of after 15 seconds
-- `Dependency` Upgrade the common-plugin-api local module to 1.1.1 (from AutoJs6 host build 1676e7489d, hash-locked) for the settings export and import
-- `Dependency` Add org.json version 20231013 (JVM tests only)
 
 ##### For more release history
 

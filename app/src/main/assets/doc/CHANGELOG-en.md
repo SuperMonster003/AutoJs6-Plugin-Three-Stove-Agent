@@ -4,6 +4,12 @@
 
 ******
 
+# v1.5.1
+
+###### 2026/11/30
+
+* `Fix` While the More menu of the home screen was open it kept laying itself out again until it was closed, which wasted battery and could make slower devices stutter (since 1.3.0, on every Android version); it now stops once the menu is shown
+
 # v1.5.0
 
 ###### 2026/11/29

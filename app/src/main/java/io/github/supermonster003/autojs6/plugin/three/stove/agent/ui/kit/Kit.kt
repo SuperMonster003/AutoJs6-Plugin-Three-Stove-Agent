@@ -113,21 +113,36 @@ internal class Kit(val context: Context, val palette: AgentPalette) {
             setLineSpacing(0f, Ui.LINE_SPACING_BODY)
         }
 
-    fun controlTintList(): ColorStateList = ColorStateList(
-        arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked),
-            intArrayOf(android.R.attr.state_focused), intArrayOf()),
-        intArrayOf(AgentColorPolicy.withAlpha(palette.muted, 0x66), palette.accent, palette.accent, palette.muted),
-    )
+    // One instance of each per kit. Every new list makes MaterialCheckBox rebuild its drawable and request a layout; the
+    // overflow menu tints its rows after each layout, so a fresh list there laid the open menu out in every frame (Q81).
+    private val controlTint by lazy {
+        ColorStateList(
+            arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked),
+                intArrayOf(android.R.attr.state_focused), intArrayOf()),
+            intArrayOf(AgentColorPolicy.withAlpha(palette.muted, 0x66), palette.accent, palette.accent, palette.muted),
+        )
+    }
+    private val checkIconTint by lazy { ColorStateList.valueOf(palette.onAccent) }
+    private val switchThumbTint by lazy {
+        ColorStateList(
+            arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(AgentColorPolicy.withAlpha(palette.muted, 0x55), palette.onPrimary, palette.muted),
+        )
+    }
+    private val switchTrackTint by lazy {
+        ColorStateList(
+            arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(AgentColorPolicy.withAlpha(palette.muted, 0x24), palette.primary, palette.surfaceVariant),
+        )
+    }
 
-    fun switchThumbTintList(): ColorStateList = ColorStateList(
-        arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked), intArrayOf()),
-        intArrayOf(AgentColorPolicy.withAlpha(palette.muted, 0x55), palette.onPrimary, palette.muted),
-    )
+    fun controlTintList(): ColorStateList = controlTint
 
-    fun switchTrackTintList(): ColorStateList = ColorStateList(
-        arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked), intArrayOf()),
-        intArrayOf(AgentColorPolicy.withAlpha(palette.muted, 0x24), palette.primary, palette.surfaceVariant),
-    )
+    fun checkIconTintList(): ColorStateList = checkIconTint
+
+    fun switchThumbTintList(): ColorStateList = switchThumbTint
+
+    fun switchTrackTintList(): ColorStateList = switchTrackTint
 
     fun tintEditText(editText: EditText) {
         editText.highlightColor = AgentColorPolicy.withAlpha(palette.accent, 0x55)
@@ -139,16 +154,22 @@ internal class Kit(val context: Context, val palette: AgentPalette) {
         }
     }
 
-    /** Recursively applies the runtime palette to framework and Material controls not built by the kit. */
+    /**
+     * Recursively applies the runtime palette to framework and Material controls not built by the kit. Compound controls
+     * that already carry this kit's tints are left alone, so calling it after a layout does not request another one.
+     */
     fun applyThemeToControls(root: View) {
         when (root) {
-            is SwitchCompat -> { root.thumbTintList = switchThumbTintList(); root.trackTintList = switchTrackTintList() }
-            is com.google.android.material.checkbox.MaterialCheckBox -> {
-                root.buttonTintList = controlTintList()
-                root.buttonIconTintList = ColorStateList.valueOf(palette.onAccent)
+            is SwitchCompat -> {
+                if (root.thumbTintList !== switchThumbTint) root.thumbTintList = switchThumbTint
+                if (root.trackTintList !== switchTrackTint) root.trackTintList = switchTrackTint
             }
-            is CompoundButton -> root.buttonTintList = controlTintList()
-            is CheckedTextView -> root.checkMarkTintList = controlTintList()
+            is com.google.android.material.checkbox.MaterialCheckBox -> {
+                if (root.buttonTintList !== controlTint) root.buttonTintList = controlTint
+                if (root.buttonIconTintList !== checkIconTint) root.buttonIconTintList = checkIconTint
+            }
+            is CompoundButton -> if (root.buttonTintList !== controlTint) root.buttonTintList = controlTint
+            is CheckedTextView -> if (root.checkMarkTintList !== controlTint) root.checkMarkTintList = controlTint
             is EditText -> tintEditText(root)
             is BaseProgressIndicator<*> -> { root.setIndicatorColor(palette.accent); root.trackColor = AgentColorPolicy.withAlpha(palette.accent, 0x33) }
             is ProgressBar -> {

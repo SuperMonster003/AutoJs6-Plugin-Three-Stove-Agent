@@ -5,6 +5,12 @@
   "changelog_label_improvement": "優化",
   "changelog_label_dependency": "相依性",
   "$data": {
+    "v1.5.1": {
+      "released_date": "2026/11/30",
+      "fix": [
+        "首頁更多選單開啟期間一直重複排版, 直到選單關閉才停止, 白白耗電, 在較慢的裝置上還可能卡頓的問題 (自 1.3.0 起, 各 Android 版本都有); 現在選單顯示後就不再重複排版"
+      ]
+    },
     "v1.5.0": {
       "released_date": "2026/11/29",
       "improvement": [
