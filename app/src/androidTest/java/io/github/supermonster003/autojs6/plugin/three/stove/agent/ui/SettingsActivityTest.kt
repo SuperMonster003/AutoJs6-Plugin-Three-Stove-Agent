@@ -48,7 +48,13 @@ class SettingsActivityTest {
         assertTrue("Settings response", latch.await(15, TimeUnit.SECONDS))
         assertNull(response!!.getString(C.KEY_ERROR_CODE)); return AgentConnection.decode(response!!)
     }
-    private fun stored(directory: File) = runCatching { SettingsStore(File(directory, "agent-settings.json")).open() }.getOrNull()
+    /**
+     * Reads the settings file without opening a second store: SettingsStore.open() takes the backup of a save that is under
+     * way for an interrupted one and puts it back, so polling with it could undo the save the test waits for.
+     */
+    private fun stored(directory: File) = runCatching {
+        SettingsCodec.decode(MemoryStore.read(File(directory, "agent-settings.json"), SettingsCodec.MAX_BYTES))
+    }.getOrNull()
     private fun isolated(action: (AgentRuntime, IAgentSettings, File) -> Unit) {
         val directory = File(context.cacheDir, "p66-${UUID.randomUUID()}").apply { check(mkdirs()) }
         val fixture = object : ContextWrapper(context) { override fun getFilesDir() = directory }
