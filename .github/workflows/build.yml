@@ -105,8 +105,9 @@ jobs:
           # screenshots a finishing activity, and system_server goes down with it (runs 39112487013 twice, 39131653130;
           # never locally, passed in all four runs of 69fce4ab). In other runs (39112487013 first attempt, 39137562305)
           # the guest went silent for 18 seconds after a test turned the screen off, every new adb connection timed out
-          # from then on, and the job hit its timeout with all tests passed. run_main_suite.py reruns the suite once
-          # after either, restarting the emulator for the latter.
+          # from then on, and the job hit its timeout with all tests passed: the kernel suspended because no wakelock was
+          # held (ROADMAP Q83), so run_conformance.py --prepare-only takes one on API 25 and below. run_main_suite.py still
+          # reruns the suite once after either, restarting the emulator for the latter.
           - api-level: 24
             arch: x86
             target: google_apis

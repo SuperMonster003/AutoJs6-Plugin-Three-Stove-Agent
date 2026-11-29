@@ -1581,7 +1581,9 @@ class WorkbenchActivityTest {
                 enter(scenario, "P67 floating confirmation fixture")
                 waitFor("Model started") { model.held != null }
                 scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
-                shell("input keyevent KEYCODE_HOME"); SystemClock.sleep(300)
+                // Half a second after HOME the dispatcher of API 24 drops every event that is still queued ("pending overdue app
+                // switch"): a tap within that time was never delivered, so pass it before touching the ball.
+                shell("input keyevent KEYCODE_HOME"); SystemClock.sleep(800)
                 model.finish("""{"kind":"tool","tool":"memory_propose","arguments":{"key":"p67-denied-fixture","value":"Not stored"}}""")
                 waitFor("Collapsed overlay keeps notification") { interactionNotification() != null && floatingFrame(false) != null }
                 var frame = checkNotNull(floatingFrame(false)); val size = frame.height()

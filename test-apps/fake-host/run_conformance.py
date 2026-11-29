@@ -18,6 +18,8 @@ USER_STATE_SDK = 26
 FAKE_HOST_SERVICE = "org.autojs.autojs6/org.autojs.plugin.three.stove.agent.fakehost.FakeHostService"
 AGENT_SERVICE = "io.github.supermonster003.autojs6.plugin.three.stove.agent/.ThreeStoveAgentPluginService"
 THREE_BUTTON_OVERLAY = "com.android.internal.systemui.navbar.threebutton"
+# Kernel wakelock that keeps an Android 7.x emulator from suspending while a test has turned the screen off.
+WAKE_LOCK = "three_stove_agent_suite"
 
 
 def main():
@@ -96,6 +98,38 @@ def main():
         reason = f"system_server did not settle before {stage} within {args.settle_timeout}s (start count {start_count()})"
         diagnostics(f"settle-{stage}", reason)
         raise SystemExit(reason)
+
+    def adb_user(user, seconds=60):
+        """Switch adbd to root or back to the shell user, and wait until a new shell really runs as that user."""
+        adb("root" if user == 0 else "unroot")
+        began = time.monotonic()
+        while time.monotonic() - began < seconds:
+            try:
+                if adb("shell", "id", "-u", timeout=20).strip() == str(user):
+                    return
+            except (RuntimeError, subprocess.TimeoutExpired):
+                pass
+            time.sleep(1)
+        raise RuntimeError(f"adbd did not switch to uid {user} within {seconds}s")
+
+    def hold_awake():
+        """An Android 7.x kernel suspends as soon as a test turns the screen off, unless a wakelock is held. The image's
+        init.goldfish.sh takes one after boot, but on the CI runner it is sometimes not there: after KEYCODE_SLEEP
+        CLOCK_MONOTONIC then stood still for 13 to 28 seconds until an alarm woke the guest (runs 46121075750,
+        46273112334 and 46288678697), and every adb connection was dead by then. A lock taken through
+        /sys/power/wake_lock needs root, which these userdebug images allow, and stays when adbd is the shell user again."""
+        locks = "cat /sys/power/wake_lock"
+        try:
+            adb_user(0)
+            try:
+                before = adb("shell", locks).split()
+                after = adb("shell", f"echo {WAKE_LOCK} > /sys/power/wake_lock; {locks}").split()
+            finally:
+                adb_user(2000)
+            print(f"FAKE_HOST_WAKE_LOCK held={WAKE_LOCK in after} before={','.join(before) or 'none'}")
+        except (RuntimeError, subprocess.TimeoutExpired) as failure:
+            # Only a precaution: the suite also runs without it, as it always did.
+            print(f"FAKE_HOST_WAKE_LOCK unavailable: {str(failure).strip()[:200]}")
 
     def diagnostics(attempt, reason, instrumentation=None):
         """Keep this disposable emulator's framework evidence for a failed attempt; no real model or user data exists here."""
@@ -192,6 +226,8 @@ def main():
             adb("shell", "wm", "dismiss-keyguard")
             adb("shell", "settings", "put", "system", "screen_off_timeout", "1800000")
             adb("shell", "svc", "power", "stayon", "true")
+            if sdk <= 25:
+                hold_awake()
             # A slow CI emulator can raise a launcher ANR dialog on top of a test fixture; UiAutomation then reports
             # that system dialog as the active window (run 36323445813, API 35). The disposable AVD hides such dialogs.
             adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
