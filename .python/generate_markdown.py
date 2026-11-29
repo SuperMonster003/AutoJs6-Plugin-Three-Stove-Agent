@@ -450,7 +450,7 @@ def build_readme_values(
     content["p_presets_usage"] = content["usage_steps"][5]
     content["p_memory_usage"] = content["usage_steps"][6]
     content["placeholder_usage_details"] = bullet_list([
-        value for index, value in enumerate(content["usage_steps"]) if index in (3, 4, 7, 8, 9, 10)
+        value for index, value in enumerate(content["usage_steps"]) if index in (3, 4, 7, 8, 9, 10, 11)
     ])
     content["placeholder_security_points"] = bullet_list(content["security_points"])
     content["placeholder_latest_release_history"] = format_changelog_items(

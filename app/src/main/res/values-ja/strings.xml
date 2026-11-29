@@ -325,7 +325,7 @@
     <string name="resident_turn_off">オフにする</string>
     <string name="resident_until">%1$s に自動でオフ</string>
     <string name="resident_waiting">%1$s と言うと起動します</string>
-    <string name="resident_yielded">一時停止中: 別の音声入力がマイクを使用しています; 終わると再開します</string>
+    <string name="resident_yielded">一時停止中: 別の音声入力がマイクを使用しています; 終わると常時待ち受けを再開します</string>
     <string name="risk_add_keyword">キーワードを追加</string>
     <string name="risk_add_package">決済アプリのパッケージ名を追加</string>
     <string name="risk_builtin">組み込み</string>

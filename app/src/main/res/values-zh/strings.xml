@@ -325,7 +325,7 @@
     <string name="resident_turn_off">关闭</string>
     <string name="resident_until">%1$s 自动关闭</string>
     <string name="resident_waiting">说出 %1$s 即可唤醒</string>
-    <string name="resident_yielded">已暂停: 另一个听写正在使用麦克风; 它结束后继续</string>
+    <string name="resident_yielded">已暂停: 另一个听写正在使用麦克风; 结束后恢复常驻监听</string>
     <string name="risk_add_keyword">添加关键词</string>
     <string name="risk_add_package">添加支付应用包名</string>
     <string name="risk_builtin">内置</string>
