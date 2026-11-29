@@ -6,7 +6,7 @@
   "changelog_label_dependency": "Dépendance",
   "$data": {
     "v1.5.0": {
-      "released_date": "2026/11/28",
+      "released_date": "2026/11/29",
       "improvement": [
         "Quand l'écoute permanente est active, les autres applications et scripts qui dictent via 3-Macaw Speech (par exemple la conversation vocale de 3-Stone AI, speech.listen dans un script ou la saisie vocale de 3-Macaw Speech) ne trouvent plus le micro occupé: l'écoute permanente se met en pause, sa notification et la page des paramètres indiquent \"En pause: une autre dictée utilise le micro\", et elle attend de nouveau le mot d'activation une fois la dictée terminée. Nécessite 3-Macaw Speech 1.6.0 ou version ultérieure; les versions antérieures gardent le comportement précédent"
       ],

@@ -299,7 +299,7 @@ Les plans et l'avancement du plugin sont tenus sous forme de liste cochable dans
 
 #### v1.5.0
 
-_2026/11/28_
+_2026/11/29_
 
 - `Amélioration` Quand l'écoute permanente est active, les autres applications et scripts qui dictent via 3-Macaw Speech (par exemple la conversation vocale de 3-Stone AI, speech.listen dans un script ou la saisie vocale de 3-Macaw Speech) ne trouvent plus le micro occupé: l'écoute permanente se met en pause, sa notification et la page des paramètres indiquent "En pause: une autre dictée utilise le micro", et elle attend de nouveau le mot d'activation une fois la dictée terminée. Nécessite 3-Macaw Speech 1.6.0 ou version ultérieure; les versions antérieures gardent le comportement précédent
 - `Dépendance` Mise à niveau du module local speech-api vers la version 3 du contrat (build de l'hôte AutoJs6 1b95cc0201, empreinte verrouillée); l'écoute permanente l'utilise pour ouvrir la session de réveil en arrière-plan de 3-Macaw Speech

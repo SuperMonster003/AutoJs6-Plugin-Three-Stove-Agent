@@ -6,7 +6,7 @@
   "changelog_label_dependency": "相依性",
   "$data": {
     "v1.5.0": {
-      "released_date": "2026/11/28",
+      "released_date": "2026/11/29",
       "improvement": [
         "常駐監聽開啟時, 其他應用程式或指令碼透過 3-Macaw Speech 聽寫 (例如 3-Stone AI 的語音對話, 指令碼的 speech.listen, 3-Macaw Speech 本身的語音輸入) 不再遇到麥克風被佔用: 常駐監聽會自動暫停, 通知與設定頁顯示 \"已暫停: 另一個聽寫正在使用麥克風\", 聽寫結束後繼續等待喚醒詞. 需要 3-Macaw Speech 1.6.0 或以上版本, 較早的版本保持原有行為"
       ],
