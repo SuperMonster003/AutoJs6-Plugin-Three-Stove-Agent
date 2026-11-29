@@ -943,7 +943,7 @@ GitHub Release v1.0.0 已发布并校验实际资产; 官方索引 8aaca1c 已�
 - [x] (联合) P26.7 与 3-Stone AI 联合核对 (即其手测第 9 项): XQ-DQ72 约 36 小时后才上线, 维护者 2026-11-28 选在平板上自动跑: 3-Stone AI HEAD `4824468` (vc 385, 与 XQ-DQ72 上的调试包相同) 的干净导出构建调试包与测试包, 覆盖安装到平板 (从 379 覆盖, 数据保留, 不装回), Stove 常驻监听 (后台会话) 开着时跑其 `conversation-local-live` (经真实会话与本机模型连续 10 轮). 脚本 `.python/device_resident_joint_check.py`: Android 14+ 的 shell 不能切换别的应用的组件状态, 所以由 Stove 的仪器用例 `holdsTheListenerForAJointCheck` 从设置页打开开关, 回到桌面后持有, 脚本调用 3-Stone AI 仓库或导出副本里的 `device_speech_check.py`, 结束后用 `joint-stop` 文件收尾; 只打印次数与状态序列, XQ-DQ72 上线后可原样复用. 结果 (小米平板 `968e9f18`, API 35 HyperOS, Stove build 462, 3-Macaw Speech 1.6.3 调试包, 3-Stone AI vc 385, 本机模型 LiteRT): PASS; 3-Stone AI 10 / 10 轮都经会话听写 (`liveRounds=10`, `sheetFallbacks=0`, 第 11 轮无声结束对话); Stove 暂停 11 次, 恢复 11 次 (每轮 8.2 - 9.0 s), 通知状态序列 WAITING > YIELDED 交替 11 次后停在 WAITING; 3-Macaw Speech 让出 (background, listen) / 恢复各 11 次; 识别弹层启动 0 次, 唤醒会话被拒 0 次, 草稿 0 个. 之后媒体音量为 0 / 150, 3-Stone AI 测试包已由其脚本卸载.
 - [x] (文档) P26.8 README 用法第 11 步与插件说明 FAQ 第 4 条 (十语言): 经 3-Macaw Speech 听写时自动暂停并继续 (需要 1.6.0+, 更早的版本对方仍提示麦克风被占用), 其他应用自己录音时仍听不到唤醒词; changelog v1.5.0 improvement + dependency (十语言, `released_date` 先填 2026/11/28, 发布卡改为实际日期); `VERSION_NAME` 升为 1.5.0 (Stove Q78 先行); `generate_markdown.py --check` MARKDOWN_OK (10 语言, 36 个产物).
 - [x] (交接) P26.9 `D:/idea-projects/.claude/boards/notes/3-stone/stove-resident-v3-handoff.md`: 维护者手测清单 6 项 (通知与设置页观感, 阿拉伯语观感, 数字助理, 真人唤醒, 文案), 已由测试覆盖的项, 联合核对结果, 给发布卡的交接 (版本号与日期占位, AAR, 发布顺序, 设备现状, 3-Stone AI 的 `live-busy` 用例在 Stove 1.5.0 + Macaw 1.6.0+ 上无法再复现).
-- [ ] (维护者) P26.10 手测 6 项 (交接文件第 1 节).
+- [x] (维护者) P26.10 交接文件第 1 节的 5 项必测已完成 (2026-11-29, 小米平板 23046RP50C, Android 15, Stove 462 / Macaw 200 / Stone AI 385). Stone AI 两轮听写时通知均安静暂停和恢复, 默认与最大字号下暂停说明及开关完整可见. 关闭 Macaw 助理后仍可真人唤醒, 唤醒后的下一句进入草稿. 中文文案审阅意见见交接记录. 可选第 3 项已核对阿拉伯语通知正文, 该平板不提供阿拉伯语系统界面, 系统级 RTL 未测.
 
 验收条件: Macaw 1.6.0+ 时 Stove 以后台会话监听, 另一个客户端听写得到 ready 而不是 SESSION_BUSY, 让出期间通知与设置页说明已暂停, 对方结束后恢复, 唤醒词仍能命中; Macaw 1.5.0 及更早行为不变; API 31 / 33 / 35 (含 HyperOS) 各一台真机通过; 与 3-Stone AI 的语音对话联合核对 0 次弹层; 单元测试与生成检查通过.
 
@@ -2382,4 +2382,4 @@ P5 会话完成 (2026-09-24): 原 P5 三节与 AVD/真机示例门槛已通过, 
 - 设备坑: Android 14+ 的 shell 不能切换别的应用的组件状态 (`pm enable` 报 SecurityException), 所以联合核对由 Stove 的仪器测试打开开关并持有; 小米平板上 Stove 是 `RUN_ANY_IN_BACKGROUND` = ignore, 测试进程在桌面时会被 SmartPower 置为 idle (既有充电用例的 backgroundMs 因此偏大, 不是恢复耗时).
 - 提交: `42d03e57` feat (build 463, 实现, 测试, 脚本, 文档与 changelog), `fd7c6791` 本记录 docs (build 464), 补记 Q80 (build 465); 维护者 3-stone Q91 同意推送 master 跑 CI, 不打 tag.
 - CI (run 46121075750, `fd7c6791`): Markdown integrity, Icon geometry, Icon Studio recipe 通过; Build integrity 的单测与 APK, API 35, API 37.1 通过, API 24 三次都在既有的锁屏悬浮确认用例一带失败, 见 Q80 (同一 HEAD 在工作机 API 24 模拟器上通过).
-- 剩余: 发布另出卡 (版本号与日期占位见交接 `stove-resident-v3-handoff.md` 第 3 节); 维护者手测 6 项 (同一文件第 1 节, P26.10).
+- 发布另出卡 (版本号与日期占位见交接 `stove-resident-v3-handoff.md` 第 3 节). 维护者手测结果于 2026-11-29 补入同一文件第 1 节与 P26.10.
