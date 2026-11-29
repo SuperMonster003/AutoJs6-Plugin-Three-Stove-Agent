@@ -128,6 +128,7 @@ MCP 插件 `AutoJs6-Plugin-MCP-Server` 1.0.2 (build 68), 平台版本插件 `1.8
 | D98 | 常驻监听用契约 v3 的后台唤醒会话 (P26) | `libs/speech-api.aar` 换为宿主 `1b95cc0201` 的契约 v3 (51,621 B, SHA-256 `ad3dff26...`, 取代 D69 的 v1 副本), 最低宿主版本不变. 探测 3-Macaw Speech 时读 `speechContractVersion` 与 `speechMaxContractVersion`, 经 `SpeechContract.negotiate` 得到共同版本; 共同版本 >= 3 且功能里有 `speechBackgroundWake` (3-Macaw Speech 1.6.0 起) 时, 以 `contractVersion = CALL_VERSION_3` 与 `background = true` 打开唤醒会话 (`ResidentWakeMode.BACKGROUND`); 否则以 `CALL_VERSION_1` 打开前台会话, 行为与 1.4.x 相同 (`FOREGROUND`); 没有共同版本时为 MACAW_INCOMPATIBLE. 探测用的 `listModels` 也写 `CALL_VERSION_1`: 换 AAR 后 `CONTRACT_VERSION` 是 3, 3-Macaw Speech 1.5.0 及更早对 3 报 PLUGIN_INCOMPATIBLE. 后台持有者被任何麦克风会话暂停 (3-Macaw Speech D228 - D230), 对方 (3-Stone AI 的语音对话, 脚本的 `speech.listen`, 3-Macaw Speech 自己的弹层) 得到 ready 而不是 SESSION_BUSY; 本插件收到 `onPaused` 时把 "等待唤醒词" 显示为 "已暂停: 另一个听写正在使用麦克风" (`resident_yielded`, 常驻通知与设置页开关说明), `onResumed` 时恢复. thenListen 轮次 (命中到结束) 期间对方仍得到 SESSION_BUSY, 这是 3-Macaw Speech 的规则, 不变. 不改: 三方互斥 (D73 / 3-Stone AI D31, Stove Q77 推荐保持), D81 / D82 (让出与恢复不重开会话, 所以 API 34+ 的 "点按继续" 不因此出现), 设置文件格式. (子会话 3-stove-resident-v3 2026-11-28) |
 | D99 | (派生) 让出状态在设置页的来源 | 常驻通知的 extras 带当前显示状态 (`RESIDENT_STATE`), 显示状态变化时服务向本包发广播 `RESIDENT_STATE_CHANGED` (带状态, `setPackage`, 设置页以 NOT_EXPORTED 注册); 设置页 resume 时从 `activeNotifications` 读, 之后用广播里的状态. 不在收到广播后再读通知: 系统发布通知是异步的, 那时可能还是旧状态. 让出只在 "等待唤醒词" 时显示 (`ResidentYield.shown`), 听写轮次, 充电暂停与 "点按继续" 的显示不变; 会话重开或停止时清掉让出状态 (3-Macaw Speech 在会话结束时不补发 resumed). (子会话 3-stove-resident-v3 2026-11-28) |
 | D100 | (派生) 让出时的文案写明恢复的是常驻监听 (P26.11) | `resident_yielded` 的后半句由 "它结束后继续" 改为 "结束后恢复常驻监听" (十语言见附录 K), 不看通知标题也能知道是谁继续; 前半句不变, 所以 changelog 引用的 "已暂停: 另一个听写正在使用麦克风" 仍与实际文案一致. README 的常驻监听说明从悬浮球一条里拆出, 独立成一条 (`usage_steps` 第 12 项, `generate_markdown.py` 的 `placeholder_usage_details` 加 11), 自动暂停与它需要的 3-Macaw Speech 1.6.0 提到前面, 各自成句. 行为不变. (维护者 2026-11-29 经 3-stone 调度会话的选择题, 手测第 6 项) |
+| D101 | (派生) 控件着色列表每个 Kit 一份, 值没变时不再设置 (P27) | `Kit` 的控件着色列表 (按钮, 勾选图标, 开关滑块与轨道) 改为各建一次 (`by lazy`), `applyThemeToControls` 只在控件当前的列表不是这一份时才设置. 原因: `MaterialCheckBox` 的 `setButtonTintList` / `setButtonIconTintList` 按对象引用判断是否变化, 不同的列表对象即使颜色相同也会重建双层图案, 经 `setMinHeight` 请求布局; 菜单每次布局后都重新着色, 于是一帧接一帧. 不改 `ThemedPopupMenu` 的布局监听器: 它仍负责给后来才出现的行 (例如绑定之后才插入的勾选框) 着色, 对已着色的行没有副作用. 各 API 级别的着色效果不变. (子会话 3-stove-ci-q81 2026-11-30) |
 
 由 D3 / D4 / D14 / D17 派生的硬约束:
 
@@ -332,6 +333,7 @@ AiAgentCapabilityKeys.kt          REQUIRES_HOST_VERSION, CONTRACT_VERSION, TOOL_
 | P22 (1.4.1) | 点 "连接" 未送达时打开 AutoJs6; three-stove-agent-api 重放, 直接引用回复常量 | 插件 | 宿主 c8f814c5de; 宿主 feedback-680 P3.5 / P3.6 |
 | P25 (1.4.1) | provider 忽略 response_format 时的决策解析: 带围栏 / 前后文本的回复按第一个 JSON 对象接受 (EXTRACTED), 任务台说明一次 | 插件 | 插件 issue #1 |
 | P26 (1.5.0) | 常驻监听改用 speech-api 契约 v3 的后台唤醒会话: 别的应用经 3-Macaw Speech 听写时自动暂停并恢复, 不再让对方得到 SESSION_BUSY (D98, D99) | 插件 | 宿主 1b95cc0201 (speech-api v3); 3-Macaw Speech 1.6.0+ |
+| P27 (1.5.1) | 主页更多菜单的布局循环 (Q81), 以及 API 24 CI 的两种既有失败 (Q80) 的原因与修正 (D101, Q82, Q83) | 插件 | 无 |
 
 当前验收状态 (2026-09-29): 原路线图 P0-P10 全部条目已有完成证据; 2026-09-27 另完成 D42-D46 (无障碍自动启动, 完全访问, 会话授权, Material 3 重设计, 模型独立于预设) 与同日的路线图审查 (P11, 8 个提交, 见会话记录). v1.2.0 已于 2026-09-28 发布 (P12), 1.3.0 为开发候选: P13 的风险识别配置, 预设导入导出, 观察工具补齐与任务结果分享已落地, 计划模式与 MCP 目录变更复核已实现但各缺一项真机 / 真实服务器证据, 其余为在线协议, 视觉, 语音与 ColorOS 的真机验收; 维护者体验反馈见 P14-P16. 最后一项 P9.1 Wi-Fi 双路径在当前热点自动连接临时关闭, 模型经蜂窝与原有 VPN 的受控条件下完成开关及回读; 不代表默认自动连网后的 VPN 跨网络切换失败已修复. P9.2 真实模型证据限定为 AiGoCode / gpt-5.6-sol 的初始图片与工具结果图片 Provider 探针. 旧失败和历史记录均保留, [最终 Wi-Fi 对照及边界](docs/dev/p91-wifi-acceptance-2026-09-26.md).
 
@@ -950,6 +952,20 @@ GitHub Release v1.0.0 已发布并校验实际资产; 官方索引 8aaca1c 已�
 
 验收条件: Macaw 1.6.0+ 时 Stove 以后台会话监听, 另一个客户端听写得到 ready 而不是 SESSION_BUSY, 让出期间通知与设置页说明已暂停, 对方结束后恢复, 唤醒词仍能命中; Macaw 1.5.0 及更早行为不变; API 31 / 33 / 35 (含 HyperOS) 各一台真机通过; 与 3-Stone AI 的语音对话联合核对 0 次弹层; 单元测试与生成检查通过.
 
+## P27 (1.5.1): 主页更多菜单的布局循环与 API 24 CI (Q80, Q81)
+
+目标: 修正 Q81 (主页更多菜单打开期间一直重新布局, v1.3.0 起的正式版都有), 让 CI 的 API 24 作业稳定, 并把 Q80 的两种现象 (adb 丢失, 注入触摸失败) 与 Q81 分清. 来源: 3-stone 调度的 CI 卡 (子会话 3-stove-ci-q81). 修正随下一版发布, 不打 tag.
+
+- [x] (实测) P27.1 确认原因. 与原来的线索有一处不符: 循环不只在 API 24. 打开带勾选项的菜单, 修复前的布局次数: 只读 AVD_API_24 为 10 秒 370 次, 20 秒 662 次; AVD_API_35_16K 为 10 秒 320 次, 20 秒 948 次, 都一直不停; AVD_API_30 在 10 秒内 132 次之后模拟器卡住 1.5 秒, 复选框仍挂着未完成的布局. logcat 的 `requestLayout() improperly called`: 修复前 679 / 959 / 142 行 (API 24 / 35 为 20 秒, API 30 为 10 秒), 修复后整轮两例 6 行. 框架里这几段代码 (`CompoundButton.setButtonDrawable`, `View.requestLayout`, `ViewRootImpl.requestLayoutDuringLayout`) 在 API 24 - 35 完全一致; 只有慢到一帧排不完的模拟器才会让主线程永远不空闲, 没有时限的 `waitForIdleSync` 就一直等.
+- [x] (插件) P27.2 修正 D101: `Kit.kt` 的着色列表各建一份, `applyThemeToControls` 在值没变时不设置 (`SwitchCompat`, `MaterialCheckBox`, `CompoundButton`, `CheckedTextView`); `Forms.kt` 与 `PendingCard.kt` 改用 `checkIconTintList()`. 修复后的布局次数: API 24 为 3, API 30 为 2, API 35 为 2, 随后静默. 证据: `fc090ca8` (build 472).
+- [x] (测试) P27.3 `ThemedPopupMenuTest` 的新用例 `openMenuSettlesInsteadOfLayingOutInEveryFrame`: 打开菜单后须在 20 秒内静默 1.5 秒且没有挂起的布局, 再着色一次不请求布局; 修复前在 API 24 与 35 失败, 修复后 API 24 与 35 各 3 / 3 通过. 原用例的等待全部改为有 20 秒时限的主线程执行, 因为 `Instrumentation.waitForIdleSync` 与 `ActivityScenario.onActivity` 都没有时限; 另断言勾选图标的颜色. 回归: 只读 AVD_API_24 上 `ui` 包 99 / 99 (551 秒).
+- [x] (CI) P27.4 Q80 的两种现象各有自己的原因, 都与菜单循环无关 (Q82, Q83, 均按推荐先行): 注入触摸失败是 API 24 的 InputDispatcher 在 HOME 之后 500 ms 丢弃仍排队的事件, 而用例按 HOME 后 300 ms 就点; adb 丢失是熄屏后来宾内核挂起. 修正 `ec248af9` (build 473): `WorkbenchActivityTest` 等 800 ms 再点, `run_conformance.py --prepare-only` 在 API 25 及以下补一个内核锁 (`three_stove_agent_suite`). 没有跳过用例, 没有放宽断言.
+- [x] (文档) P27.5 changelog v1.5.1 fix (十语言, `released_date` 先填 2026/11/30, 发布卡改为实际日期), `VERSION_NAME` 升为 1.5.1 (做法同 Q78); `generate_markdown.py --check` MARKDOWN_OK (10 语言, 36 个产物). `build.yml` 的注释与 `AGENTS.md` (不入库) 第 16 节写明内核锁.
+- [x] (CI) P27.6 结果. `fc090ca8` (Build integrity 46288678697): API 24 连续 3 次通过 (12 分 20 秒, 15 分 21 秒, 12 分 41 秒; 第 2 次第一轮 adb 丢失, 靠 `--retry-once` 通过, 说明 Q80 的 adb 丢失与 Q81 无关且当时仍在), 单测与 APK, API 35, API 37.1 一次通过. `ec248af9` (推送触发的 46293909524, 单测与三个 API 一次通过; 另手动触发 5 次只跑 API 24: 46296571102, 46296581736, 46296591895, 46296601393, 46296611406): API 24 六次全部通过, 0 次 adb 丢失, 0 次注入失败. 打印的 `FAKE_HOST_WAKE_LOCK before=` 里 6 台有 2 台 (46296591895, 46296601393) 没有 `emulator_wake_lock`; 46296591895 的第一轮 `System has crashed` (system_server 在 gralloc 的 `GraphicBufferMapper::unlockAsync` 段错误, 工作流注释记过的 API 24 镜像问题, 与本阶段无关) 靠重跑通过, 其熄屏事件的 uptime 滞后最大 0.6 秒. 对照: 此前 13 个 API 24 作业 (2026-11-28 至 30 的 10 个, 加 `fc090ca8` 的 3 个) 里 adb 丢失 4 次, 注入失败 2 次, 菜单循环挂死 1 次.
+- [ ] (发布) P27.7 随下一版 1.5.1 发版, 发布另出卡 (改 `released_date`, 打 tag, 登记官方索引).
+
+验收条件: 主页更多菜单打开后布局次数很快停止, 着色效果在各 API 级别不变; 新用例在修复前的代码上失败, 修复后通过; CI 的 API 24 作业连续 3 次通过; 没有跳过用例或放宽断言.
+
 ## 附录 A: 脚本 API 草案
 
 ### A.1 命名与通用约定
@@ -1475,6 +1491,7 @@ budget: steps 7/40, model calls 8/60, elapsed 1m12s/10m
 - 选项 C: 让这条用例在 API 24 的 CI 上跳过 (约 15 分钟, 降低覆盖).
 - 影响条目: 发布卡 (要求 CI 全过).
 - 后续 (2026-11-29 至 30, 1.5.0 发布): 间歇再现. 同一提交 `0c2708e4` 的 master 运行 API 24 一次通过, tag 运行首轮 adb 丢失, 重跑 1 次通过; `b7091ff0` 的 API 24 首轮 `Overlay pointer event was injected` (190 项没有失败), 重跑时卡在前一条 `ThemedPopupMenuTest`. 卡片允许的 2 次重跑用完, 维护者选 "另出 CI 卡", 原因线索登记为 Q81.
+- 结论 (2026-11-30, 3-stove-ci-q81, 见 P27.4 / P27.6): 与 Q81 不同因. 五份失败日志: (1) 注入失败的两次 (46121075750 第 2 次尝试, 46274939832 第 1 次尝试) 都是 logcat 的 `InputDispatcher: Dropped event because of pending overdue app switch`, 丢弃时刻距 HOME 抬起 500 / 499 ms, 见 Q82; (2) adb 丢失的三次 (46121075750 第 1 / 3 次, 46273112334 第 1 次) 是熄屏后内核挂起, 同一事件的 uptime 与墙上时间相差 12.6 - 27.9 秒 (第 1 次熄屏之后的各次), 见 Q83; (3) 46274939832 第 2 次是 Q81 的菜单循环. 菜单循环在上一个用例结束时就停, (1) (2) 的失败片段里没有 `improperly called`. 修好 Q81 之后 (`fc090ca8`) adb 丢失仍出现 1 次, 三处都修之后 (`ec248af9`) 6 次没有再出现.
 
 ### Q81 (1.5.0 发布后): 菜单复选框在 API 24 上反复重新布局, 很可能是 API 24 作业间歇失败的原因 (推荐: 由调度另出 CI 卡; 拍板: A 另出 CI 卡; 看板记为 Stove Q81)
 
@@ -1486,6 +1503,25 @@ budget: steps 7/40, model calls 8/60, elapsed 1m12s/10m
 - 选项 B: 再重跑 API 24 作业, 不处理原因.
 - 选项 C: 在发布会话里现在就修 (不进 1.5.0).
 - 影响条目: 在修好之前 master 与下一个 tag 的 API 24 作业可能间歇失败.
+- 后续 (2026-11-30, 3-stove-ci-q81): 选 A 已做. 实测的原因与线索有一处不符: 循环在 API 24, 30, 35 都有, 不是 API 24 独有 (打开菜单 20 秒的布局次数 API 24 为 662, API 35 为 948, 修复后 3 与 2), API 24 的 CI 挂死只是因为那台模拟器慢到一帧排不完, 而 `waitForIdleSync` 没有时限. 修法 D101 (着色值没变时不再设置), 用例与有时限的等待见 P27.3; 提交 `fc090ca8` (build 472, changelog v1.5.1 十语言, `VERSION_NAME` 1.5.1), CI 的 API 24 连续 3 次通过 (P27.6). 影响范围改写: 自 v1.3.0 起的正式版在各 Android 版本上都有, 修正随 1.5.1 发布. Q80 的两种现象与它不同因, 见 Q80 的结论.
+
+### Q82 (P27): 锁屏悬浮确认用例的注入触摸被 API 24 丢弃 (推荐: HOME 之后等过 500 ms 再点, 已先行; 看板记为 Stove Q82)
+
+- 现象: API 24 的 CI 间歇报 `Overlay pointer event was injected` (46121075750 第 2 次尝试, 46274939832 第 1 次尝试), 用例 `WorkbenchActivityTest.floatingConfirmationSuppressesOnlyItsVisibleRequestAndRestoresAfterUnlock`. 13 个 API 24 作业里 2 次.
+- 原因 (由两份失败日志得出): API 24 的 InputDispatcher 在 HOME 抬起 500 ms 之后丢弃所有仍在排队的事件 (`Dropped event because of pending overdue app switch`), 用例按 HOME 后只等 300 ms 就去点悬浮球, 两次的丢弃时刻距 HOME 抬起 500 / 499 ms.
+- 选项 A (推荐, 已先行, `ec248af9`): HOME 之后等 800 ms 再点; 只改等待, 不减断言. 本地只读 AVD_API_24 上 3 / 3 通过. 返工量: 改回 1 行.
+- 选项 B: 注入失败时重试一次: 会掩盖其他原因的丢弃.
+- 选项 C: 不改, 继续靠重跑: 仍会间歇失败.
+- 影响条目: P27.4.
+
+### Q83 (P27): API 24 模拟器熄屏后内核挂起, adb 丢失 (推荐: 在 prepare 里补内核锁, 已先行; 看板记为 Stove Q83)
+
+- 现象: API 24 的 CI 间歇 `MAIN_SUITE_ADB_LOST` (46121075750 第 1 / 3 次尝试, 46273112334 第 1 次尝试, `fc090ca8` 的第 2 次), 锁屏悬浮确认用例熄屏之后整机静默 13 - 15 秒, 之后 adb 连不上. 13 个作业里 4 次, 其中 1 次靠 `--retry-once` 救回. 2026-10-18 至 19 记过的 "整机静默" 很可能是同一现象, 没有当时的日志可核对.
+- 原因 (实测): 熄屏后来宾内核挂起 (没有持有任何 wakelock), 同一 KEYCODE 事件的 uptime 比墙上时间少走 12.6 - 27.9 秒, 直到下一个定时器 (Wi-Fi 扫描 15 秒超时) 唤醒, adb 连接已断. 镜像的 `init.goldfish.sh` 在开机末尾申请 `emulator_wake_lock`, 但 CI 上有时没有: 补锁时打印的 `before=` 里 6 台有 2 台没有. 在本机只读 AVD_API_24 上复现: 两个锁都没有时熄屏即 adb 卡死, 只有补的锁时 3 轮熄屏滞后 0.
+- 选项 A (推荐, 已先行, `ec248af9`): `run_conformance.py --prepare-only` 在 API 25 及以下经 `adb root` 向 `/sys/power/wake_lock` 写 `three_stove_agent_suite`, 再 `adb unroot`; 失败只打印不中断. 只影响一次性 AVD 与夹具, 不进产品. 返工量: 删除约 30 行.
+- 选项 B: 只靠现有的 `--retry-once` 与重启模拟器: 约三成的作业会多花 8 分钟, 两轮都丢时仍会红.
+- 选项 C: 锁屏悬浮确认用例只锁 1 次而不是 3 次: 降低覆盖 (维护者没有选类似的 Q80 选项 C).
+- 影响条目: P27.4, P27.6; 不影响产品代码.
 
 ---
 
@@ -2413,3 +2449,13 @@ P5 会话完成 (2026-09-24): 原 P5 三节与 AVD/真机示例门槛已通过, 
 - 经验: 只改资源与文档时 `:app:testDebugUnitTest` 会判为 up-to-date 而不重跑 (`ApplicationTextPunctuationTest` 扫描的文件不是任务输入), 要加 `:app:cleanTestDebugUnitTest`.
 - tag 与 master 的 API 24 (Q80, Q81): tag 运行重跑 1 次后通过; `b7091ff0` 首轮失败, 重跑被时限取消; 维护者 2026-11-30 选另出 CI 卡 (Q81). 发布会话当天先写过 "tag 的工作流一次通过", 那是只看了运行列表第一行得出的, 本次 (build 471) 更正.
 - 剩余: Q81 的 CI 卡 (由 3-stone 调度出). 3-Stone AI 1.9.0 与 3-Macaw Speech 1.6.3 的发布各由其发布卡处理.
+
+### 2026-11-30: P27 主页更多菜单的布局循环与 API 24 CI (Q80 - Q83, build 472 - 474)
+
+- 来源: 3-stone 调度会话的 CI 卡 (子会话 3-stove-ci-q81), 承接 1.5.0 发布会话登记的 Q81 (维护者 2026-11-30 选 A).
+- 决定: D101; 新待决 Q82 与 Q83, 均按推荐先行. Q80 写明与 Q81 不同因, Q81 的 "后续" 写明实测结果.
+- 提交: `fc090ca8` fix(ui) (build 472), `ec248af9` ci(api24) (build 473), 本记录 (build 474). 不打 tag, 不登记索引.
+- 测试: 只读 AVD_API_24 / 30 / 35_16K 的修复前后对照见 P27.1 / P27.2; API 24 的 `ui` 包 99 / 99; `WorkbenchActivityTest` 锁屏悬浮确认用例 3 / 3; 推送前检查 6 / 6 (含单测与 lintDebug, 两次). CI 见 P27.6.
+- 更正: 提交 `ec248af9` 的说明写 "CI 上不总有 emulator_wake_lock" 时只是推断, 之后 46296591895 与 46296601393 的 `before=` 给出直接证据 (6 台有 2 台没有).
+- 经验: `ActivityScenario.onActivity` 在非主线程里先 `waitForIdleSync`, 与它同样没有时限, 主线程一直忙时用 `Handler.post` 加时限. 失败运行的产物里, 注入事件的 `eventTime` 与日志的墙上时间相减可以直接看出来宾是否挂起; 通过的运行不上传产物, 需要的证据 (例如 `FAKE_HOST_WAKE_LOCK`) 要打印进作业日志.
+- 剩余: 1.5.1 的发布另出卡 (P27.7).
