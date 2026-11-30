@@ -1505,8 +1505,9 @@ budget: steps 7/40, model calls 8/60, elapsed 1m12s/10m
 - 影响条目: 在修好之前 master 与下一个 tag 的 API 24 作业可能间歇失败.
 - 后续 (2026-11-30, 3-stove-ci-q81): 选 A 已做. 实测的原因与线索有一处不符: 循环在 API 24, 30, 35 都有, 不是 API 24 独有 (打开菜单 20 秒的布局次数 API 24 为 662, API 35 为 948, 修复后 3 与 2), API 24 的 CI 挂死只是因为那台模拟器慢到一帧排不完, 而 `waitForIdleSync` 没有时限. 修法 D101 (着色值没变时不再设置), 用例与有时限的等待见 P27.3; 提交 `fc090ca8` (build 472, changelog v1.5.1 十语言, `VERSION_NAME` 1.5.1), CI 的 API 24 连续 3 次通过 (P27.6). 影响范围改写: 自 v1.3.0 起的正式版在各 Android 版本上都有, 修正随 1.5.1 发布. Q80 的两种现象与它不同因, 见 Q80 的结论.
 
-### Q82 (P27): 锁屏悬浮确认用例的注入触摸被 API 24 丢弃 (推荐: HOME 之后等过 500 ms 再点, 已先行; 看板记为 Stove Q82)
+### Q82 (P27): 锁屏悬浮确认用例的注入触摸被 API 24 丢弃 (推荐: HOME 之后等过 500 ms 再点; 拍板: A 保持现状; 看板记为 Stove Q82)
 
+- 拍板 (2026-11-30 10:36, 维护者经 3-stone 调度会话的选择题): 选 A, 保持现状 (已由 `ec248af9` 实施).
 - 现象: API 24 的 CI 间歇报 `Overlay pointer event was injected` (46121075750 第 2 次尝试, 46274939832 第 1 次尝试), 用例 `WorkbenchActivityTest.floatingConfirmationSuppressesOnlyItsVisibleRequestAndRestoresAfterUnlock`. 13 个 API 24 作业里 2 次.
 - 原因 (由两份失败日志得出): API 24 的 InputDispatcher 在 HOME 抬起 500 ms 之后丢弃所有仍在排队的事件 (`Dropped event because of pending overdue app switch`), 用例按 HOME 后只等 300 ms 就去点悬浮球, 两次的丢弃时刻距 HOME 抬起 500 / 499 ms.
 - 选项 A (推荐, 已先行, `ec248af9`): HOME 之后等 800 ms 再点; 只改等待, 不减断言. 本地只读 AVD_API_24 上 3 / 3 通过. 返工量: 改回 1 行.
@@ -1514,8 +1515,9 @@ budget: steps 7/40, model calls 8/60, elapsed 1m12s/10m
 - 选项 C: 不改, 继续靠重跑: 仍会间歇失败.
 - 影响条目: P27.4.
 
-### Q83 (P27): API 24 模拟器熄屏后内核挂起, adb 丢失 (推荐: 在 prepare 里补内核锁, 已先行; 看板记为 Stove Q83)
+### Q83 (P27): API 24 模拟器熄屏后内核挂起, adb 丢失 (推荐: 在 prepare 里补内核锁; 拍板: A 保持现状; 看板记为 Stove Q83)
 
+- 拍板 (2026-11-30 10:36, 维护者经 3-stone 调度会话的选择题): 选 A, 保持现状 (已由 `ec248af9` 实施).
 - 现象: API 24 的 CI 间歇 `MAIN_SUITE_ADB_LOST` (46121075750 第 1 / 3 次尝试, 46273112334 第 1 次尝试, `fc090ca8` 的第 2 次), 锁屏悬浮确认用例熄屏之后整机静默 13 - 15 秒, 之后 adb 连不上. 13 个作业里 4 次, 其中 1 次靠 `--retry-once` 救回. 2026-10-18 至 19 记过的 "整机静默" 很可能是同一现象, 没有当时的日志可核对.
 - 原因 (实测): 熄屏后来宾内核挂起 (没有持有任何 wakelock), 同一 KEYCODE 事件的 uptime 比墙上时间少走 12.6 - 27.9 秒, 直到下一个定时器 (Wi-Fi 扫描 15 秒超时) 唤醒, adb 连接已断. 镜像的 `init.goldfish.sh` 在开机末尾申请 `emulator_wake_lock`, 但 CI 上有时没有: 补锁时打印的 `before=` 里 6 台有 2 台没有. 在本机只读 AVD_API_24 上复现: 两个锁都没有时熄屏即 adb 卡死, 只有补的锁时 3 轮熄屏滞后 0.
 - 选项 A (推荐, 已先行, `ec248af9`): `run_conformance.py --prepare-only` 在 API 25 及以下经 `adb root` 向 `/sys/power/wake_lock` 写 `three_stove_agent_suite`, 再 `adb unroot`; 失败只打印不中断. 只影响一次性 AVD 与夹具, 不进产品. 返工量: 删除约 30 行.
