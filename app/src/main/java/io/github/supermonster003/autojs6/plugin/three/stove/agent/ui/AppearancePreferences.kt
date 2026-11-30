@@ -34,6 +34,9 @@ internal data class AppearancePreferences(val language: String = "host", val dar
             return read(context).resolve(host, system.locales[0].toLanguageTag(),
                 system.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
         }
+        /** What a screen draws: with the night mode of the process, see [systemDark]. Main thread of the UI process. */
+        fun screen(context: Context, host: HostAppearance? = HostAppearance.known(context)): HostAppearance =
+            read(context).resolve(host, context.resources.configuration.locales[0].toLanguageTag(), systemDark())
         // Both the UI and the :agent floating window read this small snapshot; no process-local cache.
         private fun file(context: Context) = LockedJsonFile(context.filesDir, "app-appearance", 4096)
     }

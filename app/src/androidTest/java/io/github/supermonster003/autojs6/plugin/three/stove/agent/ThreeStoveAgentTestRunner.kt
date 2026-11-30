@@ -35,6 +35,8 @@ class ThreeStoveAgentTestRunner : AndroidJUnitRunner() {
     }
 
     override fun onStart() {
+        // Recording the night mode of every themed screen would relaunch it in the middle of its test; ApplicationNightModeDeviceTest turns it on.
+        io.github.supermonster003.autojs6.plugin.three.stove.agent.ui.ApplicationNightModeSync.recording = false
         // Leftover alert notifications (four or more make the system add a group summary whose content intent
         // launches the app through its launcher alias) must not survive into the notification-shade tests.
         runCatching { targetContext.getSystemService(android.app.NotificationManager::class.java).cancelAll() }

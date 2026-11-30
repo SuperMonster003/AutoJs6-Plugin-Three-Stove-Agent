@@ -302,6 +302,7 @@ Los planes y el progreso del plugin se mantienen como una lista verificable en R
 _2026/12/01_
 
 - `Corrección` Si la escucha permanente se detenía mientras la aplicación la iniciaba de nuevo (por ejemplo, al abrir la aplicación justo en ese momento), el servicio en segundo plano fallaba por no haber mostrado a tiempo su notificación y la tarea en curso se interrumpía con él; ahora el servicio permanece cuando hay otro inicio en camino y vuelve a escuchar en cuanto llega
+- `Corrección` Cuando la apariencia del plugin no coincidía con la del sistema (por ejemplo, un sistema claro con el plugin siguiendo un AutoJs6 oscuro), un arranque en frío mostraba primero el modo y el idioma del sistema y luego saltaba a los del plugin. Ahora el plugin recuerda el último idioma, modo y color de tema de AutoJs6, así que la primera pantalla de un arranque en frío ya los usa; en Android 12 y posteriores además comunica su apariencia al sistema, así que desde el segundo inicio después de instalarlo la pantalla de inicio también la usa desde el principio (en Android 11 y anteriores la pantalla de inicio sigue al sistema)
 
 #### v1.5.1
 
