@@ -4,6 +4,12 @@
 
 ******
 
+# v1.5.2
+
+###### 2026/12/01
+
+* `Fix` When resident listening stopped while the app was starting it again (for example the app being opened just as it stopped), the background service crashed because its notification had not been shown in time, and a running task ended with it; the service now stays when another start is on its way and begins listening again once that start arrives
+
 # v1.5.1
 
 ###### 2026/11/30

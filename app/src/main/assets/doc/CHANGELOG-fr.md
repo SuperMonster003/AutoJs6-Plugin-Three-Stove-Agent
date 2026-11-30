@@ -4,6 +4,12 @@
 
 ******
 
+# v1.5.2
+
+###### 2026/12/01
+
+* `Correctif` Si l'écoute permanente s'arrêtait pendant que l'application la relançait (par exemple en ouvrant l'application juste à ce moment), le service d'arrière-plan plantait faute d'avoir affiché sa notification à temps, et la tâche en cours s'interrompait avec lui; le service reste désormais en place lorsqu'un autre démarrage est en route et reprend l'écoute dès son arrivée
+
 # v1.5.1
 
 ###### 2026/11/30

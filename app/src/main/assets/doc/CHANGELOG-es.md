@@ -4,6 +4,12 @@
 
 ******
 
+# v1.5.2
+
+###### 2026/12/01
+
+* `Corrección` Si la escucha permanente se detenía mientras la aplicación la iniciaba de nuevo (por ejemplo, al abrir la aplicación justo en ese momento), el servicio en segundo plano fallaba por no haber mostrado a tiempo su notificación y la tarea en curso se interrumpía con él; ahora el servicio permanece cuando hay otro inicio en camino y vuelve a escuchar en cuanto llega
+
 # v1.5.1
 
 ###### 2026/11/30

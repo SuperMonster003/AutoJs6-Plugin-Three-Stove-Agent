@@ -2,6 +2,7 @@ package io.github.supermonster003.autojs6.plugin.three.stove.agent.speech
 
 import android.accessibilityservice.AccessibilityService
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.Instrumentation
 import android.app.KeyguardManager
 import android.app.Notification
@@ -246,6 +247,45 @@ class ResidentListenerDeviceTest {
                 assertTrue(stopped.extras.getCharSequence(Notification.EXTRA_TEXT)?.contains(label) == true)
                 waitFor("The service is gone", 10_000) { active(ResidentNotifications.LISTENING_ID) == null }
                 Log.i(TAG, "case=rival availability=$availability others=${ResidentListener.others(context).size} dialog=$dialog opened=$opened stopped=CONFLICT")
+            }
+        } finally {
+            rival(false)
+            waitFor("The rival is off again", 15_000) { ResidentListener.others(context).none { it.packageName == testPackage } }
+        }
+    }
+
+    /**
+     * A start that is on its way when the service stops itself: bringing the service down before that start's
+     * startForeground crashes :agent, and a running task with it. The rival makes every start stop at once.
+     */
+    @Test fun aStartOnItsWayOutlivesTheStop() {
+        assumeTrue("startForegroundService needs API 26", Build.VERSION.SDK_INT >= 26)
+        requireNotifications()
+        val testPackage = instrumentation.context.packageName
+        fun rival(enabled: Boolean) = context.sendBroadcast(Intent().setComponent(ComponentName(testPackage, ResidentRivalService.Switch::class.java.name))
+            .addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES).putExtra(ResidentRivalService.EXTRA_ENABLED, enabled))
+        fun agent() = context.getSystemService(ActivityManager::class.java).runningAppProcesses.orEmpty()
+            .firstOrNull { it.processName == context.packageName + ":agent" }?.pid
+        fun gone() = waitFor("The service is gone", 10_000) { active(ResidentNotifications.LISTENING_ID) == null }
+        rival(true)
+        try {
+            waitFor("The rival answers the query", 15_000) { ResidentListener.others(context).any { it.packageName == testPackage } }
+            ActivityScenario.launch(SettingsActivity::class.java).use {
+                ResidentListener.setEnabled(context, true)
+                assertTrue(ResidentListener.start(context))
+                waitForNotification(554)
+                gone()
+                val before = checkNotNull(agent()) { "No :agent process" }
+                repeat(5) { round ->
+                    notifications.cancel(554)
+                    // Close enough for some of them to arrive between the startForeground and the stop of an earlier one.
+                    repeat(60) { assertTrue(ResidentListener.start(context)); SystemClock.sleep(3) }
+                    waitForNotification(554)
+                    gone()
+                    SystemClock.sleep(500)
+                    assertEquals("The :agent process after round ${round + 1}", before, agent())
+                }
+                Log.i(TAG, "case=startOnItsWay rounds=5 starts=300 agentAlive=true")
             }
         } finally {
             rival(false)

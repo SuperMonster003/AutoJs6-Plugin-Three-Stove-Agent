@@ -297,6 +297,12 @@ Les plans et l'avancement du plugin sont tenus sous forme de liste cochable dans
 
 ******
 
+#### v1.5.2
+
+_2026/12/01_
+
+- `Correctif` Si l'écoute permanente s'arrêtait pendant que l'application la relançait (par exemple en ouvrant l'application juste à ce moment), le service d'arrière-plan plantait faute d'avoir affiché sa notification à temps, et la tâche en cours s'interrompait avec lui; le service reste désormais en place lorsqu'un autre démarrage est en route et reprend l'écoute dès son arrivée
+
 #### v1.5.1
 
 _2026/11/30_
@@ -309,21 +315,6 @@ _2026/11/29_
 
 - `Amélioration` Quand l'écoute permanente est active, les autres applications et scripts qui dictent via 3-Macaw Speech (par exemple la conversation vocale de 3-Stone AI, speech.listen dans un script ou la saisie vocale de 3-Macaw Speech) ne trouvent plus le micro occupé: l'écoute permanente se met en pause, sa notification et la page des paramètres indiquent "En pause: une autre dictée utilise le micro", et elle attend de nouveau le mot d'activation une fois la dictée terminée. Nécessite 3-Macaw Speech 1.6.0 ou version ultérieure; les versions antérieures gardent le comportement précédent
 - `Dépendance` Mise à niveau du module local speech-api vers la version 3 du contrat (build de l'hôte AutoJs6 1b95cc0201, empreinte verrouillée); l'écoute permanente l'utilise pour ouvrir la session de réveil en arrière-plan de 3-Macaw Speech
-
-#### v1.4.1
-
-_2026/11/20_
-
-- `Correctif` Lorsque les dossiers de scripts définis dans 3-Stove Agent ne respectaient pas les règles d'AutoJs6 (par exemple un dossier inexistant, hors du stockage partagé ou parent du dossier de travail d'AutoJs6), la première connexion n'affichait qu'un délai d'attente de 15 secondes sans en donner la raison, et les dossiers n'étaient signalés comme refusés que lorsqu'on les modifiait une fois déjà connecté; AutoJs6 6.8.1 répond désormais que les dossiers sont refusés dès la réception de la demande de connexion, et 3-Stove Agent affiche aussitôt les règles des dossiers (avec AutoJs6 6.8.0, elles n'apparaissent toujours qu'après le délai d'attente). La description des paramètres et le message indiquent maintenant les règles réelles d'AutoJs6 (ils ne mentionnaient que "ne pas être parent du dossier de travail", alors que le dossier de travail lui-même n'était pas accepté non plus à l'époque; depuis AutoJs6 6.8.1, le dossier de travail lui-même peut être saisi) (AutoJs6 issue #589)
-- `Correctif` Quand un appel à un modèle local (comme Gemma 4 dans 3-Stone AI) dépassait le délai imparti au modèle, le résultat de la tâche ne portait que le code MODEL_TIMEOUT sans raison ; il indique désormais les causes probables (modèle encore en chargement, plugin IA restreint en arrière-plan par le système, entrée trop volumineuse) et la marche à suivre, et signale à part le cas où le plugin fournissant le modèle n'a pas répondu à AutoJs6 dans les 20 secondes (ce dernier point nécessite AutoJs6 6.8.1) (AutoJs6 issue #589)
-- `Correctif` Avec un service compatible OpenAI qui accepte response_format sans l'appliquer (comme Zhipu GLM), le modèle répondait dans une clôture Markdown et les tâches échouaient systématiquement avec DECISION_UNPARSABLE (les deux corrections gardaient la clôture); désormais le premier objet JSON valide de la réponse est utilisé (l'enregistrement de l'étape indique parseMode EXTRACTED) et une ligne de progression de l'espace de travail signale que cette source de modèle ignore le schéma de réponse; les réponses textuelles ask / done avec clôture en mode appel d'outils natif sont acceptées de la même façon (issue #1)
-- `Amélioration` Après avoir touché "Connecter AutoJs6", si la demande n'a pas atteint AutoJs6 parce qu'il n'est pas en cours d'exécution (par exemple, ColorOS ne laisse pas d'autres applications démarrer AutoJs6 en arrière-plan), AutoJs6 s'ouvre désormais tout seul pour terminer la connexion, sans avoir à toucher "Ouvrir AutoJs6"; la connexion automatique au démarrage ne bascule jamais vers AutoJs6. Demande AutoJs6 6.8.1 ou ultérieure (pas encore publiée)
-- `Amélioration` Pendant l'attente d'un modèle local, la ligne de progression de l'espace de travail indique la raison de l'attente et les secondes écoulées, puis la durée de l'attente une fois que le modèle a répondu (les scripts reçoivent des événements progress ordinaires) ; nouveau script de vérification sur appareil .python/device_local_model_check.py, qui mesure les durées par phase d'un modèle local sur un appareil connecté, à froid et avec un moteur déjà chargé
-- `Amélioration` La page Historique des versions se développe et se réduit par version: une version réduite affiche sa date et le nombre d'entrées par catégorie, une version développée ne nomme chaque catégorie qu'une fois; toutes les versions peuvent être développées ou réduites d'un coup, la plus récente s'ouvre développée et le sous-titre affiche le nom du plugin
-- `Amélioration` Réécriture des instructions affichées dans le Centre des plugins en cinq parties: prise en main, fonctionnalités principales, utilisation dans les scripts, prérequis et questions fréquentes
-- `Amélioration` Le menu en haut à droite de la page des paramètres ajoute "Ouvrir les paramètres généraux", qui ouvre la page des paramètres généraux de ce plugin dans AutoJs6 (nécessite AutoJs6 6.8.1 ou version ultérieure; les versions antérieures n'affichent pas cet élément de menu)
-- `Dépendance` Mise à niveau du module local three-stove-agent-api (build de l'hôte AutoJs6 52ba898be7, empreinte verrouillée); le résultat de la connexion lit directement ses constantes, dont le nouveau code de motif ROOTS_REJECTED (dossiers de scripts refusés)
-- `Dépendance` Ajout de Jetpack Compose BOM version 2026.09.00 et de androidx.activity:activity-compose version 1.12.2 (page Historique des versions)
 
 ##### Pour plus d'historique des versions
 

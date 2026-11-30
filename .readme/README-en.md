@@ -297,6 +297,12 @@ The plugin's plans and progress are maintained as a checkable list in ROADMAP.md
 
 ******
 
+#### v1.5.2
+
+_2026/12/01_
+
+- `Fix` When resident listening stopped while the app was starting it again (for example the app being opened just as it stopped), the background service crashed because its notification had not been shown in time, and a running task ended with it; the service now stays when another start is on its way and begins listening again once that start arrives
+
 #### v1.5.1
 
 _2026/11/30_
@@ -309,21 +315,6 @@ _2026/11/29_
 
 - `Improvement` While resident listening is on, other apps and scripts that dictate through 3-Macaw Speech (for example the voice conversation of 3-Stone AI, a script's speech.listen or 3-Macaw Speech's own voice input) no longer find the microphone busy: resident listening pauses, its notification and the settings page say "Paused: another dictation is using the microphone", and it waits for the wake word again once the dictation ends. Requires 3-Macaw Speech 1.6.0 or later; earlier versions keep the previous behavior
 - `Dependency` Upgrade the speech-api local module to contract version 3 (from AutoJs6 host build 1b95cc0201, hash-locked); resident listening opens the background wake session of 3-Macaw Speech with it
-
-#### v1.4.1
-
-_2026/11/20_
-
-- `Fix` When the script directories set in 3-Stove Agent did not meet the AutoJs6 requirements (such as a missing directory, one outside shared storage, or a parent of the AutoJs6 working directory), the first connection only showed a 15-second timeout without a reason, and the directories were only reported as not accepted when changed while already connected; AutoJs6 6.8.1 now answers that the directories were rejected as soon as the connection request arrives, and the workbench shows the directory requirements at once (with AutoJs6 6.8.0 they still appear only after the timeout). The settings description and the notice now state the actual AutoJs6 rules (they only said "not a parent of the working directory", while the working directory itself was not accepted either at the time; since AutoJs6 6.8.1 the working directory itself may be entered) (AutoJs6 issue #589)
-- `Fix` When a call to a local model (such as Gemma 4 in 3-Stone AI) exceeded the model time limit, the task result only carried the MODEL_TIMEOUT code without a reason; it now names the likely causes (the model still loading, the system restricting the AI plugin in the background, an input too large) and what to do, and states separately when the plugin serving the model did not respond to AutoJs6 within 20 seconds (the latter needs AutoJs6 6.8.1) (AutoJs6 issue #589)
-- `Fix` With an OpenAI-compatible service that accepts response_format but does not enforce it (such as Zhipu GLM), the model replied inside a Markdown fence and tasks failed consistently with DECISION_UNPARSABLE (both repairs kept the fence); now the first valid JSON object in the reply is used (the step record shows parseMode EXTRACTED) and a progress line on the workbench says that this model source ignores the response schema; fenced ask / done text replies in native tool-calling mode are accepted the same way (issue #1)
-- `Improvement` After you tap "Connect to AutoJs6", if the request did not reach AutoJs6 because it is not running (for example, ColorOS does not let other apps start AutoJs6 in the background), AutoJs6 now opens by itself to finish connecting, so there is no need to tap "Open AutoJs6"; the automatic connection when the workbench opens never switches to AutoJs6. Needs AutoJs6 6.8.1 or later (not released yet)
-- `Improvement` While waiting for a local model, the progress line of the workbench shows why it is waiting and the seconds waited, and shows how long the wait took once the model answers (scripts receive these as ordinary progress events); new device check script .python/device_local_model_check.py measures the per-phase times of a local model on a connected device, from a cold start and with a warm engine
-- `Improvement` The Version history page is now the Release history page and expands and collapses by version: a collapsed version shows its date and the number of entries per category, an expanded one names each category once; all versions can be expanded or collapsed at once, the newest one opens expanded and the subtitle shows the plugin name
-- `Improvement` Rewrote the instructions shown in the Plugin Center in five parts: getting started, main features, using it in scripts, requirements and FAQ
-- `Improvement` The menu at the top right of the settings page adds "Open general settings", which opens the general settings page of this plugin in AutoJs6 (requires AutoJs6 6.8.1 or later; earlier versions do not show the menu item)
-- `Dependency` Upgrade the three-stove-agent-api local module (from AutoJs6 host build 52ba898be7, hash-locked); the connection result now reads its constants directly, including the new reason code ROOTS_REJECTED (script directories not accepted)
-- `Dependency` Add Jetpack Compose BOM version 2026.09.00 and androidx.activity:activity-compose version 1.12.2 (release history page)
 
 ##### For more release history
 

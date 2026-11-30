@@ -64,6 +64,7 @@ class ResidentListenerService : Service() {
     private var shown: ResidentNotifications.State? = null
     private var sessionError: String? = null
     private var stopping = false
+    private var lastStartId = 0
     /** Plugged into power; follows the power broadcasts while the service runs (D81). */
     private var plugged = true
     private var watchingPower = false
@@ -85,6 +86,7 @@ class ResidentListenerService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         // startForegroundService needs startForeground first, even when the service stops right away.
         if (!promote()) { stopSelf(); return START_NOT_STICKY }
         // Every command but Turn off comes from a visible screen of this app (D74).
@@ -242,20 +244,22 @@ class ResidentListenerService : Service() {
 
     private fun stop(reason: ResidentStop?, other: String? = null) {
         if (stopping) return
-        stopping = true; generation++
+        stopping = true
         main.removeCallbacks(expiry)
         if (watchingPower) { runCatching { unregisterReceiver(power) }; watchingPower = false }
         reason?.let { Log.i(TAG, "Resident listener stopped: $it") }
-        runCatching { session?.cancel() }; session = null
+        dropSession()
         plugin?.asBinder()?.let { runCatching { it.unlinkToDeath(death, 0) } }; plugin = null
         connection?.let { runCatching { unbindService(it) } }; connection = null
-        runtime.voiceIdle()
         if (reason != null) ResidentNotifications.stopped(this, reason, other)
-        stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
+        stopForeground(STOP_FOREGROUND_REMOVE)
         if (shown != null) { shown = null; announce(null) }
+        // With another start on its way the service stays and begins again when it arrives: bringing it down before its
+        // startForeground would crash :agent, and a running task with it.
+        if (!stopSelfResult(lastStartId)) { state = ResidentNotifications.State.CONNECTING; deadline = null; stopping = false }
     }
 
-    override fun onDestroy() { stop(null); worker.shutdown(); super.onDestroy() }
+    override fun onDestroy() { stop(null); stopping = true; worker.shutdown(); super.onDestroy() }
 
     /** Wake events: hits only; the dictation round after each hit reports on [RoundEvents]. */
     private inner class WakeEvents(private val gen: Int) : ISpeechWakeCallback.Stub() {
