@@ -14,7 +14,8 @@ class ResidentResumeReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         when (ResidentResume.of(ResidentListener.enabled(context), ResidentSettingsStore(context).read(), System.currentTimeMillis())) {
             ResidentResume.TURN_OFF -> ResidentListener.turnOff(context)
-            ResidentResume.RESUME -> ResidentNotifications.resume(context)
+            // The default presence: a reminder opens no microphone, so it does not wait for the user (D102).
+            ResidentResume.RESUME, ResidentResume.WAIT -> ResidentNotifications.resume(context)
             ResidentResume.NOTHING -> Unit
         }
     }

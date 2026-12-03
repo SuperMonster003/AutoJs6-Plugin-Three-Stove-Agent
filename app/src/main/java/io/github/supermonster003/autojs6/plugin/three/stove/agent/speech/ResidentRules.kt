@@ -106,15 +106,26 @@ internal enum class ResidentGate {
 
 /** D67 with D81: what a visible screen, a reboot or an update does with the switch. */
 internal enum class ResidentResume {
-    NOTHING, TURN_OFF, RESUME;
+    NOTHING, TURN_OFF, RESUME, WAIT;
     companion object {
-        /** An enabled listener resumes (or, after a reboot or an update, reminds), unless its listening time ran out meanwhile. */
-        fun of(enabled: Boolean, settings: ResidentSettings, now: Long): ResidentResume = when {
+        /**
+         * An enabled listener resumes (or, after a reboot or an update, reminds), unless its listening time ran out meanwhile.
+         * A screen that starts while the user is away (screen off, or the lock screen not dismissed) waits for the user
+         * instead (D102): the system may start the screen on top behind the lock screen, for example when it brings back
+         * the process it ended. A listening time that ran out is turned off all the same, which opens no microphone.
+         */
+        fun of(enabled: Boolean, settings: ResidentSettings, now: Long, present: Boolean = true): ResidentResume = when {
             !enabled -> NOTHING
             settings.expired(now) -> TURN_OFF
+            !present -> WAIT
             else -> RESUME
         }
     }
+}
+
+/** The user is at the phone (D102): the screen is on and the lock screen dismissed; what cannot be read counts as away. */
+internal object UserPresence {
+    fun of(interactive: Boolean?, keyguardLocked: Boolean?): Boolean = interactive == true && keyguardLocked == false
 }
 
 /** What 3-Macaw Speech offers the resident listener, read by binding it (D74). */

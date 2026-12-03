@@ -21,6 +21,7 @@ import io.github.supermonster003.autojs6.plugin.three.stove.agent.catalog.ToolGr
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.store.AgentSettings
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.model.*
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.runner.BudgetLimits
+import io.github.supermonster003.autojs6.plugin.three.stove.agent.speech.ResidentScreen
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.store.SettingsCodec
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.ui.kit.*
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.update.*
@@ -55,6 +56,7 @@ class SettingsActivity : HostAppearanceActivity() {
     internal lateinit var fullAccessNote: Banner
     internal var voiceMacawDivider: View? = null
     internal lateinit var resident: ResidentSettingsSection; private set
+    private val residentScreen = ResidentScreen(this)
     internal lateinit var appearancePreferences: AppearancePreferences
     private var generalSettingsAvailable = false
 
@@ -78,9 +80,11 @@ class SettingsActivity : HostAppearanceActivity() {
             row.post { scaffold.scroll?.scrollTo(0, row.top) }
         }
     }
-    // A visible settings screen resumes an enabled resident listener (D67).
-    override fun onStart() { super.onStart(); connection.start(); io.github.supermonster003.autojs6.plugin.three.stove.agent.speech.ResidentListener.resume(this) }
+    // A visible settings screen resumes an enabled resident listener (D67), once the user is at the phone (D102).
+    override fun onStart() { super.onStart(); connection.start(); residentScreen.onStart() }
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); residentScreen.onWindowFocusChanged(hasFocus) }
     override fun onStop() {
+        residentScreen.onStop()
         resident.stop()
         connection.stop(); updates.cancel(); prompt?.dismiss(); prompt = null
         sheet?.dialog?.dismiss(); sheet = null
@@ -90,6 +94,7 @@ class SettingsActivity : HostAppearanceActivity() {
     override fun onDestroy() { updates.close(); super.onDestroy() }
     override fun onResume() {
         super.onResume()
+        residentScreen.onResume()
         refreshSpeechRows()
         resident.resume()
         if (awaitingOverlayPermission) {

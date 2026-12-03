@@ -28,6 +28,7 @@ import android.widget.TextView
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.R
@@ -63,8 +64,9 @@ import java.nio.ByteOrder
  * and, with a ready 3-Macaw Speech, the deadline and the pause and resume across power changes, which `dumpsys battery`
  * simulates (always reset afterwards). P26 (D98): another client's dictations pause the background wake session of
  * 3-Macaw Speech 1.6.0 and later instead of finding it busy, and the sheet case also expects the paused notification
- * there; P26.7 keeps the listener on for the joint check with 3-Stone AI (`-e agent.resident.holdSeconds`). Logs carry
- * numbers only.
+ * there; P26.7 keeps the listener on for the joint check with 3-Stone AI (`-e agent.resident.holdSeconds`). P28 (D102):
+ * a screen started while the user is away (screen off or behind the lock screen) waits for the user. Logs carry numbers
+ * only.
  */
 class ResidentListenerDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -77,6 +79,8 @@ class ResidentListenerDeviceTest {
     /** The lowest media volume the acoustic cases play at; a phone whose microphone needs more is given it explicitly. */
     private val minVolume = arguments.getString("agent.resident.minVolume")?.toIntOrNull()?.coerceIn(40, 100) ?: 40
     /** P26.7: how long [holdsTheListenerForAJointCheck] keeps the listener on at most (0: the case is skipped). */
+    /** Seconds the away case waits for the maintainer to unlock a phone with a lock password; 0 skips it there. */
+    private val unlockWait = arguments.getString("agent.resident.unlockWait")?.toIntOrNull()?.coerceIn(0, 600) ?: 0
     private val holdSeconds = arguments.getString("agent.resident.holdSeconds")?.toIntOrNull()?.coerceIn(0, 3600) ?: 0
     private val notifications = context.getSystemService(NotificationManager::class.java)
     private val store = ResidentSettingsStore(context)
@@ -349,6 +353,80 @@ class ResidentListenerDeviceTest {
             reminded = "true"
         }
         Log.i(TAG, "case=expiredResume boot=off visible=off service=off reminderWithinTime=$reminded")
+    }
+
+    /**
+     * D102 (P28): a screen of Stove that starts while the user is away, with the screen off or behind the lock screen (as
+     * when the system brings back a process it ended and starts the screen on top behind the lock screen), starts no
+     * listener, leaves the switch on and 3-Macaw Speech does not record; once the user is back (screen on, lock screen
+     * dismissed) the same screen resumes the listener, as a screen the user opens does (D67). Both screens, with the screen
+     * off and with the screen on behind the lock screen. On a phone without a lock password `wm dismiss-keyguard` stands
+     * in for the user; with one the maintainer unlocks the phone when it lights up by itself after each round
+     * (`agent.resident.unlockWait` seconds), and only the rounds with the screen off run, since a lock screen that stays on
+     * cannot tell the maintainer when to unlock. Needs the notification permission; 3-Macaw Speech need not be ready, since a started listener
+     * shows its notification (552) or stops with one (554) either way.
+     */
+    @Test fun aScreenStartedWhileTheUserIsAwayWaitsForTheUser() {
+        requireNotifications()
+        val keyguard = context.getSystemService(KeyguardManager::class.java)
+        assumeTrue("A lock password needs the user to unlock the phone (agent.resident.unlockWait)", !keyguard.isDeviceSecure || unlockWait > 0)
+        assumeTrue("Another resident listener is on", ResidentListener.others(context).isEmpty())
+        val started = mutableSetOf<String>()
+        val callback = ActivityLifecycleCallback { activity, stage -> if (stage == Stage.STARTED) synchronized(started) { started += activity.javaClass.simpleName } }
+        fun open(page: Class<out Activity>) = context.startActivity(Intent(context, page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        fun quiet() {
+            finishPages(); home(); ResidentListener.turnOff(context)
+            waitFor("The listener is off", 10_000) { !listenerRunning() && active(ResidentNotifications.LISTENING_ID) == null }
+            notifications.cancel(554)
+        }
+        ActivityLifecycleMonitorRegistry.getInstance().addLifecycleCallback(callback)
+        var rounds = 0
+        try {
+            userBack(); finishPages()
+            for (screenOn in listOf(false, true)) for (page in listOf(LauncherActivity::class.java, SettingsActivity::class.java)) {
+                val name = page.simpleName
+                if (screenOn && keyguard.isDeviceSecure) { Log.i(TAG, "case=away page=$name screenOn=true skipped=lockPassword"); continue }
+                // Present: the screen resumes the listener (D67).
+                userBack()
+                ResidentListener.setEnabled(context, true)
+                open(page)
+                waitFor("$name resumes the listener while the user is present", 15_000) { listenerStarted() }
+                quiet()
+                // Away: the screen starts, the listener waits.
+                ResidentListener.setEnabled(context, true)
+                if (!userAway(screenOn)) { Log.i(TAG, "case=away page=$name screenOn=true skipped=noLockScreen"); continue }
+                synchronized(started) { started.clear() }
+                val since = System.currentTimeMillis()
+                open(page)
+                waitFor("$name started while the user is away", 10_000) { synchronized(started) { name in started } }
+                var checks = 0
+                var recorded = false
+                val end = SystemClock.elapsedRealtime() + AWAY_MS
+                while (SystemClock.elapsedRealtime() < end) {
+                    assertFalse("$name started the listener while the user is away (screenOn=$screenOn)", listenerStarted())
+                    recorded = recorded || macawRecording() != "none"
+                    checks++
+                    SystemClock.sleep(300)
+                }
+                assertFalse("3-Macaw Speech recorded while the user is away", recorded)
+                assertTrue("The switch stays on", ResidentListener.enabled(context))
+                assertNull("No reminder either", active(555))
+                val noted = shell("logcat -d -v brief -T ${since / 1000}.${"%03d".format(since % 1000)} -s StoveResidentListener:I")
+                    .lineSequence().count { it.contains("waits for the user") }
+                // Back: the same screen resumes the listener without being opened again.
+                userBack()
+                val back = SystemClock.elapsedRealtime()
+                waitFor("$name resumes the listener once the user is back", 20_000) { listenerStarted() }
+                Log.i(TAG, "case=away page=$name screenOn=$screenOn checks=$checks recorded=$recorded noted=$noted " +
+                    "resumedAfterUnlockMs=${SystemClock.elapsedRealtime() - back}")
+                quiet()
+                rounds++
+            }
+            assertTrue("No round ran behind the lock screen", rounds >= 2)
+        } finally {
+            ActivityLifecycleMonitorRegistry.getInstance().removeLifecycleCallback(callback)
+            userBack(); finishPages()
+        }
     }
 
     /**
@@ -917,6 +995,47 @@ class ResidentListenerDeviceTest {
 
     private fun listenerRunning() = shell("dumpsys activity services ${context.packageName}/.speech.ResidentListenerService").contains("app=ProcessRecord")
 
+    /** The listener started: it runs, shows its notification, or stopped with one (without a ready 3-Macaw Speech). */
+    private fun listenerStarted() = active(ResidentNotifications.LISTENING_ID) != null || active(554) != null || listenerRunning()
+
+    /**
+     * The user is at the phone: the screen on and the lock screen dismissed, by `wm dismiss-keyguard` without a lock
+     * password and by the maintainer with one (within [unlockWait] seconds).
+     */
+    private fun userBack() {
+        val power = context.getSystemService(PowerManager::class.java); val keyguard = context.getSystemService(KeyguardManager::class.java)
+        if (!power.isInteractive) shell("input keyevent KEYCODE_WAKEUP")
+        waitFor("The screen is on", 10_000) { power.isInteractive }
+        shell("wm dismiss-keyguard")
+        val maintainer = keyguard.isDeviceSecure && unlockWait > 0
+        if (maintainer && keyguard.isKeyguardLocked) Log.i(TAG, "unlock=waiting seconds=$unlockWait")
+        waitFor("The lock screen is dismissed", if (maintainer) unlockWait * 1000L else 10_000L) { !keyguard.isKeyguardLocked }
+        SystemClock.sleep(500)
+    }
+
+    /**
+     * The user is away: the screen off, or ([screenOn]) on behind the lock screen. False when the phone shows no lock
+     * screen after the screen went off.
+     */
+    private fun userAway(screenOn: Boolean): Boolean {
+        val power = context.getSystemService(PowerManager::class.java); val keyguard = context.getSystemService(KeyguardManager::class.java)
+        shell("input keyevent KEYCODE_SLEEP")
+        waitFor("The screen is off", 10_000) { !power.isInteractive }
+        SystemClock.sleep(1000)
+        if (!screenOn) return true
+        shell("input keyevent KEYCODE_WAKEUP")
+        waitFor("The screen is on", 10_000) { power.isInteractive }
+        SystemClock.sleep(1000)
+        return keyguard.isKeyguardLocked
+    }
+
+    /** The workbench and settings screens, wherever they are. */
+    private fun finishPages() = instrumentation.runOnMainSync {
+        listOf(Stage.RESUMED, Stage.STARTED, Stage.PAUSED, Stage.STOPPED, Stage.CREATED).flatMap {
+            ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(it)
+        }.filter { it is LauncherActivity || it is SettingsActivity }.forEach { it.finish() }
+    }
+
     private fun subText(): String? = active(ResidentNotifications.LISTENING_ID)?.extras?.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()
 
     /** Some text view of the settings screen [listening] keeps open contains [text]. */
@@ -972,6 +1091,8 @@ class ResidentListenerDeviceTest {
         const val EARLIER_DRAFT = "Earlier_voice_draft"
         /** Dictations in a row, at least the three rounds of the joint check with 3-Stone AI (P26). */
         const val ROUNDS = 3
+        /** How long a screen started while the user is away is watched for a listener that starts anyway (D102). */
+        const val AWAY_MS = 6000L
         /**
          * 3-Macaw Speech's log lines of roadmap D57 / its D230, its voice input and its assistant sheet (`SpeechSessionBinders`,
          * `VoiceInputActivity`, `AssistantActivity`): "yields the microphone to a takeover" before 1.6.0, "yields the

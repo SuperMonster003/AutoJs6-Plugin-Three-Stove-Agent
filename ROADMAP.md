@@ -131,6 +131,7 @@ MCP 插件 `AutoJs6-Plugin-MCP-Server` 1.0.2 (build 68), 平台版本插件 `1.8
 | D99 | (派生) 让出状态在设置页的来源 | 常驻通知的 extras 带当前显示状态 (`RESIDENT_STATE`), 显示状态变化时服务向本包发广播 `RESIDENT_STATE_CHANGED` (带状态, `setPackage`, 设置页以 NOT_EXPORTED 注册); 设置页 resume 时从 `activeNotifications` 读, 之后用广播里的状态. 不在收到广播后再读通知: 系统发布通知是异步的, 那时可能还是旧状态. 让出只在 "等待唤醒词" 时显示 (`ResidentYield.shown`), 听写轮次, 充电暂停与 "点按继续" 的显示不变; 会话重开或停止时清掉让出状态 (3-Macaw Speech 在会话结束时不补发 resumed). (子会话 3-stove-resident-v3 2026-11-28) |
 | D100 | (派生) 让出时的文案写明恢复的是常驻监听 (P26.11) | `resident_yielded` 的后半句由 "它结束后继续" 改为 "结束后恢复常驻监听" (十语言见附录 K), 不看通知标题也能知道是谁继续; 前半句不变, 所以 changelog 引用的 "已暂停: 另一个听写正在使用麦克风" 仍与实际文案一致. README 的常驻监听说明从悬浮球一条里拆出, 独立成一条 (`usage_steps` 第 12 项, `generate_markdown.py` 的 `placeholder_usage_details` 加 11), 自动暂停与它需要的 3-Macaw Speech 1.6.0 提到前面, 各自成句. 行为不变. (维护者 2026-11-29 经 3-stone 调度会话的选择题, 手测第 6 项) |
 | D101 | (派生) 控件着色列表每个 Kit 一份, 值没变时不再设置 (P27) | `Kit` 的控件着色列表 (按钮, 勾选图标, 开关滑块与轨道) 改为各建一次 (`by lazy`), `applyThemeToControls` 只在控件当前的列表不是这一份时才设置. 原因: `MaterialCheckBox` 的 `setButtonTintList` / `setButtonIconTintList` 按对象引用判断是否变化, 不同的列表对象即使颜色相同也会重建双层图案, 经 `setMinHeight` 请求布局; 菜单每次布局后都重新着色, 于是一帧接一帧. 不改 `ThemedPopupMenu` 的布局监听器: 它仍负责给后来才出现的行 (例如绑定之后才插入的勾选框) 着色, 对已着色的行没有副作用. 各 API 级别的着色效果不变. (子会话 3-stove-ci-q81 2026-11-30) |
+| D102 | (派生) 用户不在场时页面不恢复常驻监听 (P28) | 任务台与设置页开始时恢复常驻监听 (D67) 之前先看用户在不在场: 亮屏 (`PowerManager.isInteractive`) 且锁屏已解除 (`KeyguardManager.isKeyguardLocked` 为 false) 才算在场, 读不到按不在场 (`UserPresence`, 纯 JVM 可测). 不在场时什么都不做: 不启动服务, 不改开关与运行状态, 不发提示, 只记一行日志; 页面仍在前台时, 解锁 (`ACTION_USER_PRESENT`), 取得窗口焦点或再次 `onResume` 时按原规则重新判断 (`ResidentScreen`), 页面停止后不再等. 限时已过的关闭 (D82) 不在场也照做. 重启与更新后的恢复提醒不看在场 (提醒不开麦克风). 起因: 系统在锁屏后面重新显示上次停留的页面时, 页面一开始就打开麦克风, 而没有人在用手机. 做法与 3-Stone AI 的 `a905b22` (其 D249) 相同. 来源: 3-stone 看板 Q107 (维护者选 A). (子会话 3-stove-presence 2026-12-03) |
 
 由 D3 / D4 / D14 / D17 派生的硬约束:
 
@@ -336,6 +337,7 @@ AiAgentCapabilityKeys.kt          REQUIRES_HOST_VERSION, CONTRACT_VERSION, TOOL_
 | P25 (1.4.1) | provider 忽略 response_format 时的决策解析: 带围栏 / 前后文本的回复按第一个 JSON 对象接受 (EXTRACTED), 任务台说明一次 | 插件 | 插件 issue #1 |
 | P26 (1.5.0) | 常驻监听改用 speech-api 契约 v3 的后台唤醒会话: 别的应用经 3-Macaw Speech 听写时自动暂停并恢复, 不再让对方得到 SESSION_BUSY (D98, D99) | 插件 | 宿主 1b95cc0201 (speech-api v3); 3-Macaw Speech 1.6.0+ |
 | P27 (1.5.1) | 主页更多菜单的布局循环 (Q81), 以及 API 24 CI 的两种既有失败 (Q80) 的原因与修正 (D101, Q82, Q83) | 插件 | 无 |
+| P28 (1.5.2) | 用户不在场 (熄屏或未解锁) 时任务台与设置页不恢复常驻监听, 解锁回到页面后照常恢复 (D102, 3-stone Q107) | 插件 | 无 (照 3-Stone AI `a905b22`) |
 
 当前验收状态 (2026-09-29): 原路线图 P0-P10 全部条目已有完成证据; 2026-09-27 另完成 D42-D46 (无障碍自动启动, 完全访问, 会话授权, Material 3 重设计, 模型独立于预设) 与同日的路线图审查 (P11, 8 个提交, 见会话记录). v1.2.0 已于 2026-09-28 发布 (P12), 1.3.0 为开发候选: P13 的风险识别配置, 预设导入导出, 观察工具补齐与任务结果分享已落地, 计划模式与 MCP 目录变更复核已实现但各缺一项真机 / 真实服务器证据, 其余为在线协议, 视觉, 语音与 ColorOS 的真机验收; 维护者体验反馈见 P14-P16. 最后一项 P9.1 Wi-Fi 双路径在当前热点自动连接临时关闭, 模型经蜂窝与原有 VPN 的受控条件下完成开关及回读; 不代表默认自动连网后的 VPN 跨网络切换失败已修复. P9.2 真实模型证据限定为 AiGoCode / gpt-5.6-sol 的初始图片与工具结果图片 Provider 探针. 旧失败和历史记录均保留, [最终 Wi-Fi 对照及边界](docs/dev/p91-wifi-acceptance-2026-09-26.md).
 
@@ -967,6 +969,22 @@ GitHub Release v1.0.0 已发布并校验实际资产; 官方索引 8aaca1c 已�
 - [x] (发布) P27.7 1.5.1 发版并登记官方索引 (维护者 2026-11-30 12:5x 经 3-stone 调度会话的选择题同意: 现在发布, 正式包覆盖安装到 XQ-DQ72 与小米平板, 跨插件的启动画面修复不并入 1.5.1). (RELEASE: 2026-11-30, 子会话 3-stove-release-151. 发布提交 `ae706279` (versionCode 475, 只写回 Q82 / Q83 的拍板; changelog 日期本来就是 2026/11/30, 生成产物与最低宿主不变). 推送前检查 6 / 6 (含 lintDebug), 另用 `:app:cleanTestDebugUnitTest` 让单测真正重跑: 756 例 0 失败 1 跳过. 在 `ae706279` 的独立克隆里 (工作机): `lintRelease` 0 错误 (35 警告, 与 1.5.0 相同), `:app:appendDigestToReleasedFiles` 得 `autojs6-plugin-three-stove-agent-v1.5.1-b110e2c9.apk` (3728089 字节, SHA-256 `03f084a879d7472b617265117df04b62629267d6095f330feb01e4448037ddbf`, 签名证书 `31a681fc...` 与此前相同; 与 1.5.0 的 APK 逐项比较, 清单只有版本号不同, 文件清单相同, 内嵌源提交为 `ae706279`). 推送 master `b6401610..ae706279`; CI (master): Build integrity 46362940335 (单测与 APK, API 24, API 35, API 37.1) 与 Markdown integrity 46362940473 都一次通过, API 24 主套件没有靠重跑. CI (tag): Markdown integrity 46369034127, Icon geometry 46369034069, Icon Studio recipe 46369034124 一次通过; Build integrity 46369034230 的单测, API 35, API 37.1 一次通过, API 24 首轮失败于 Maven Central 返回 429 Too Many Requests (依赖解析 4 秒失败, 主套件没有运行任何用例, 与 Q80 / Q81 / Q83 无关), 重跑 1 次通过 (`MAIN_SUITE_OK`). 装机 (发布前, 正式包, 保留数据): 小米平板 `968e9f18` 与 XQ-DQ72 `QV770340J7` 都由 468 覆盖到 475, firstInstallTime, 数据目录 inode, 组件状态 (常驻监听开关为关), 权限与 app op 不变, 启动无崩溃, 主页与菜单截图前后只有状态栏不同; 正式包上更多菜单打开 20 秒画 10 帧 / 9 帧, 0 条 `requestLayout() improperly called` (菜单关着时主页自己 10 帧; 同机装机前的 468 为 2837 帧 / 2988 条与 2402 帧 / 2551 条), 脚本 `.python/device_release_smoke.py` (`dbd082f1`, 不进 tag). 没有跑出声的用例. 维护者在创建前经选择题看过预览 (tag, 提交, versionCode, 资产, 正文要点). 附注 tag `v1.5.1` (对象 `c97b2501`) 指向 `ae706279`; [Release v1.5.1](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/releases/tag/v1.5.1) 于 2026-11-30T06:48:56Z 发布并成为 latest, 2 个资产 (APK 与 `SHA256SUMS`). 官方索引: 准入清单 `release-manifests/io.github.supermonster003.autojs6.plugin.three.stove.agent/475.json`, 索引提交 `4308786` (逐条目比对只有本插件的 1.5.0 (468) 换为 1.5.1 (475); 索引测试 102 例, `generate_markdown.py --check`, prepush 4 / 4 通过; 索引 CI 46372136572 与 46372136369 通过, 没有追加提交). 下载冒烟: 线上索引已是 1.5.1 (475), 从其下载链接取得的 APK 大小, SHA-256, CRC32, versionCode 与签名一致, `sha256sum -c` 通过, 与两台设备上装的 md5 相同.)
 
 验收条件: 主页更多菜单打开后布局次数很快停止, 着色效果在各 API 级别不变; 新用例在修复前的代码上失败, 修复后通过; CI 的 API 24 作业连续 3 次通过; 没有跳过用例或放宽断言.
+
+## P28 (1.5.2): 用户不在场时不恢复常驻监听 (3-stone Q107)
+
+目标: 常驻监听开着时, 任务台或设置页在熄屏或锁屏未解锁期间开始 (例如系统在锁屏后面重新显示上次停留的页面), 不再马上打开麦克风; 用户解锁回到该页面后照常恢复. 来源: 3-stone 看板 Q107 (维护者选 A) 的卡片 (子会话 3-stove-presence). 并入尚未发布的 1.5.2, 不打 tag.
+
+- [x] (插件) P28.1 在场策略 D102: `ResidentResume` 增加 WAIT, `of(enabled, settings, now, present)` 依次为: 关 -> NOTHING, 限时已过 -> TURN_OFF, 不在场 -> WAIT, 其余 -> RESUME; `UserPresence.of(interactive, keyguardLocked)` 只在两项都读到, 亮屏且已解锁时为在场. `ResidentListener.resume` 遇 WAIT 只记日志 (`StoveResidentListener`) 并返回 false; `ResidentListener.present` 读 `PowerManager` 与 `KeyguardManager`, `VoiceDrafts.deliver` 改用它 (判断与原来相同).
+- [x] (插件) P28.2 新类 `ResidentScreen` 接到 `LauncherActivity` 与 `SettingsActivity`: `onStart` 照旧恢复; 正在等待时, `onResume`, 取得窗口焦点或收到 `ACTION_USER_PRESENT` (API 33+ 以 `RECEIVER_NOT_EXPORTED` 注册) 再判断一次; `onStop` 停止等待. `ResidentResumeReceiver` (重启与更新后的恢复提醒) 不看在场, WAIT 与 RESUME 一样提醒.
+- [x] (核对) P28.3 其余开始监听的入口逐个核对, 都不会在用户不在场时自行开始, 没改: 设置页的开关 (用户操作); 改关键词或灵敏度后的 `restart` 与 `refresh` (只对已开且在运行的, 由可见的设置页发起); 通知上的 "关闭" (只停止); 重启与更新的恢复提醒 (只提醒); 限时到点 (只关闭); 服务内的电源接收器 (D82, 只在服务运行时); 唤醒词命中后的听写 (只在服务运行时); 语音草稿 (只在在场时打开任务台); `VoiceCommandActivity`, `ShareTargetActivity`, 各通知与别名 (`.speech.ResidentListenerSettings`, `.ui.HostSettingsEntry`) 都是打开这两个页面, 已由 P28.2 覆盖; 导出的 `ResidentListenerService` 受 `org.autojs.permission.PLUGIN` 保护, 没有已知的外部启动方; `transfer/`, `Application`, `AgentRuntime` 与悬浮球没有开始监听的代码.
+- [x] (测试) P28.4 JVM 单测 (`ResidentLimitsTest`): `aScreenStartedWhileTheUserIsAwayWaitsAndOnlyTurnsAnExpiredListenerOff` (不在场等待, 不在场到点仍关闭, 关着的不动), `theUserIsAtThePhoneOnlyWithTheScreenOnAndTheLockScreenDismissed` (在场判断, 读不到按不在场). 全部 JVM 单测 766 个, 0 失败, 1 个跳过 (原本就跳过的); `lintDebug` 通过, 32 条告警都不在本次改动的文件里.
+- [x] (设备) P28.5 设备用例 `ResidentListenerDeviceTest#aScreenStartedWhileTheUserIsAwayWaitsForTheUser` (`device_resident_check.py` 默认项, 不出声; 有锁屏密码的手机加 `--unlock-wait <秒>`, 由维护者解锁): 任务台与设置页各两轮 (熄屏; 亮屏停在锁屏), 每轮先确认在场时照常恢复, 再在不在场时打开页面, 6 秒内不启动监听, 3-Macaw Speech 不录音, 开关仍开, 没有恢复提醒, 日志有 "waits for the user"; 解锁后 20 秒内恢复. 没有用 JDWP 结束进程再拉起: 常驻监听在 `:agent` 进程 (START_NOT_STICKY), 问题出在 "页面在不在场时开始" 这一步, 用例直接在熄屏或锁屏时打开页面作近似. 有锁屏密码的手机只跑熄屏的两轮 (亮屏停在锁屏时没法提示维护者何时解锁).
+  - 只读 AVD_API_33 (emulator-5732, 用 `locksettings set-disabled false` 临时开启锁屏): 改动前的构建 (`3eb177d4`) 第一轮就失败 (熄屏时打开任务台即开始监听), 复现了问题; 改动后 4 / 4 轮通过 (每轮 17 - 18 次检查, recorded=false, 等待日志 2 行, 解锁后 76 - 236 ms 恢复). 常驻监听回归 13 例: 8 通过, 4 跳过 (未授予悬浮窗权限, 未装 3-Macaw Speech), 1 失败 (`voiceCommandOpensADraftOnlyAndBorrowsTheApplicationLabel`, 改动前的构建上同样失败, 这台模拟器的既有现象).
+  - XQ-DQ72 `QV770340J7` (API 33, 3-Macaw Speech 1.6.3 / 204, 有锁屏密码; 维护者同意选机并解锁): 新用例通过 (熄屏两轮, recorded=false, 等待日志 2 行; 亮屏停在锁屏的两轮因锁屏密码跳过). 回归 12 例 11 通过; `anotherDictationPausesTheListenerInsteadOfFindingItBusy` 失败于 "设置页开关说明显示已暂停" (通知照常显示已暂停, 让出 / 恢复各 3 次), 在改动前的构建上同样失败, 是这台手机上的既有现象 (P26.5 没有在它上面跑过), 不在本阶段处理. 测后用原包还原 1.5.1 正式包 475 与旧测试包, 数据保留. 没有出声, 没有改音量.
+- [x] (文档) P28.6 changelog v1.5.2 fix 第 3 条 (十语言, 放在与简体中文对应的位置, `released_date` 不变), `generate_markdown.py --check` MARKDOWN_OK (10 语言, 36 个产物); README 只有生成的 changelog 部分随之更新.
+- [x] (发布前) P28.7 `VERSION_BUILD` 483 (提交数 + 1), `VERSION_NAME` 仍为 1.5.2; finale 的发版前检查 (推送前检查, debug 与 release 构建, APK 版本号, 签名证书与完整性, 只读 AVD_API_33 冒烟) 在本提交上重做, 结果随交接给 3-stone 调度会话.
+
+验收条件: 两个页面在熄屏或未解锁时开始, 不启动常驻监听也不改开关; 解锁回到页面后照常恢复; 限时已过的照常关闭; 设备用例在改动前的构建上失败, 改动后通过.
 
 ## 附录 A: 脚本 API 草案
 
@@ -2471,3 +2489,12 @@ P5 会话完成 (2026-09-24): 原 P5 三节与 AVD/真机示例门槛已通过, 
 - CI: tag 运行的 API 24 首轮失败于 Maven Central 的 429, 重跑 1 次通过; 明细见 P27.7.
 - 经验: 正式包经 R8 混淆, 测试包配不上, 帧统计 (`dumpsys gfxinfo`) 与系统的 `requestLayout() improperly called` 日志在正式包上照样可用, 装机前先在旧版本上测一遍作对照. 平板屏幕自动变暗时 HyperOS 用第一次点击恢复亮度, 不派发给应用, 脚本点击前先发 `KEYCODE_WAKEUP`. 定位按钮用 `dumpsys activity` 的视图层次, 不用 `uiautomator dump` (它会暂停无障碍服务).
 - 剩余: 无. 跨插件的启动画面修复由另一张卡片处理, 在 tag `v1.5.1` 之后.
+
+### 2026-12-03: P28 用户不在场时不恢复常驻监听 (3-stone Q107, build 483)
+
+- 来源: 3-stone 调度会话的卡片 (子会话 3-stove-presence), 维护者在看板 Q107 选 A; 做法照 3-Stone AI `a905b22` (其 D249).
+- 决定: D102; 没有新待决.
+- 提交: 本提交 fix(speech) (build 483, 1.5.2). 不打 tag, 不推送, 不登记索引.
+- 测试: JVM 单测与 lintDebug 见 P28.4 / P28.7; 只读 AVD_API_33 的改动前后对照与 XQ-DQ72 见 P28.5.
+- 经验: 两台 Sony 都有锁屏密码, `wm dismiss-keyguard` 只会弹出解锁界面, 用例要等维护者解锁 (`--unlock-wait`), 并在开始与每轮亮屏时打日志 `unlock=waiting`; 维护者没来得及时整条用例会在等待处失败, 重跑前先确认有人在手机旁. 只读 AVD 默认没有锁屏, `locksettings set-disabled false` 可临时开启, 关机即还原. 3-Stove 正式包与调试包都用官方证书, 测后用 `adb install -r -d` 装回从手机上取下的原包即可还原, 数据保留.
+- 剩余: 1.5.2 的发布由 finale 的发版卡处理.

@@ -7,7 +7,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Roadmap D81 / D82 (P17.7): the listening time and "only while charging", and how they meet the D67 resume rules. */
+/**
+ * Roadmap D81 / D82 (P17.7): the listening time and "only while charging", and how they meet the D67 resume rules; D102
+ * (P28): a screen started while the user is away waits for the user.
+ */
 class ResidentLimitsTest {
     private val now = 1_790_000_000_000L
     private val minute = 60_000L
@@ -80,6 +83,34 @@ class ResidentLimitsTest {
         assertEquals(ResidentResume.NOTHING, ResidentResume.of(false, on, now))
         // Unplugged with "only while charging" it still resumes; the service then waits for the power.
         assertEquals(ResidentResume.RESUME, ResidentResume.of(true, on.copy(chargingOnly = true), now + minute))
+    }
+
+    @Test
+    fun aScreenStartedWhileTheUserIsAwayWaitsAndOnlyTurnsAnExpiredListenerOff() {
+        val on = ResidentSettings(duration = ListeningDuration.MINUTES_30).turnedOn(now)
+        // D102: screen off or locked, an enabled listener within its time waits for the user instead of starting ...
+        assertEquals(ResidentResume.WAIT, ResidentResume.of(true, on, now + 29 * minute, present = false))
+        assertEquals(ResidentResume.WAIT, ResidentResume.of(true, ResidentSettings(), now, present = false))
+        assertEquals(ResidentResume.WAIT, ResidentResume.of(true, on.copy(chargingOnly = true), now + minute, present = false))
+        // ... and resumes once the user is back.
+        assertEquals(ResidentResume.RESUME, ResidentResume.of(true, on, now + 29 * minute, present = true))
+        // A listening time that ran out is turned off all the same: that opens no microphone.
+        assertEquals(ResidentResume.TURN_OFF, ResidentResume.of(true, on, now + 30 * minute, present = false))
+        // A disabled one does nothing, present or not.
+        assertEquals(ResidentResume.NOTHING, ResidentResume.of(false, on, now, present = false))
+        assertEquals(ResidentResume.NOTHING, ResidentResume.of(false, on, now + 31 * minute, present = false))
+    }
+
+    @Test
+    fun theUserIsAtThePhoneOnlyWithTheScreenOnAndTheLockScreenDismissed() {
+        assertTrue(UserPresence.of(interactive = true, keyguardLocked = false))
+        // Screen off, locked, or either unreadable: away.
+        assertFalse(UserPresence.of(interactive = false, keyguardLocked = false))
+        assertFalse(UserPresence.of(interactive = true, keyguardLocked = true))
+        assertFalse(UserPresence.of(interactive = false, keyguardLocked = true))
+        assertFalse(UserPresence.of(interactive = null, keyguardLocked = false))
+        assertFalse(UserPresence.of(interactive = true, keyguardLocked = null))
+        assertFalse(UserPresence.of(interactive = null, keyguardLocked = null))
     }
 
     @Test

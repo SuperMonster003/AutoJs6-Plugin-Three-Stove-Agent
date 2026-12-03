@@ -1,14 +1,18 @@
 """Voice entries of roadmap P17 on one device: install the debug and androidTest APKs, then run only the P17 tests.
 
 Usage: py .python/device_resident_check.py --serial QV710AF65F [--acoustic] [--min-volume 40] [--grant-overlay] [--tests a,b]
-       [--skip-install] [--macaw-takeover [sheet|assistant]]
+       [--skip-install] [--macaw-takeover [sheet|assistant]] [--unlock-wait 90]
 
 Runs the VOICE_COMMAND draft entries (workbench and floating card, E2), the resident listener checks that need no
 3-Macaw Speech and the conflict with another app's resident listener (a disabled service of the test APK, E2), and the
 listening time and "only while charging" of P17.7 (D81, D82): the two settings rows, an expired listening time after a
 reboot, on a visible screen and at a start, and with a ready 3-Macaw Speech the deadline (moved a few seconds ahead) and
 the pause and resume across simulated power changes (`dumpsys battery unplug` / `set ac 1`; the script resets the battery
-state afterwards in any case). P26 (D98): with 3-Macaw Speech 1.6.0 and later, three dictations that another client of
+state afterwards in any case). P28 (D102): the workbench and the settings screen started while the user is away (the
+screen off, or on behind the lock screen) must start no listener, keep the switch on and leave 3-Macaw Speech's
+microphone alone, and resume the listener once the screen is on and the lock screen dismissed (on a phone with a lock
+password only the two rounds with the screen off run, and the maintainer unlocks the phone each time it lights up by
+itself, within `--unlock-wait` seconds; without that option the case skips there). P26 (D98): with 3-Macaw Speech 1.6.0 and later, three dictations that another client of
 its speech service opens in a row while the listener waits must each be ready (not SESSION_BUSY) and make the
 notification and the settings switch say the listener paused until each ends; with an earlier 3-Macaw Speech the
 dictation must find the wake session of version 1 busy as before. With `--acoustic` that case then plays the wake word
@@ -55,6 +59,7 @@ TESTS = [
     f"{RESIDENT}#anotherResidentListenerKeepsThisOneOff",
     f"{RESIDENT}#theListeningTimeAndChargingRowsSaveAtOnce",
     f"{RESIDENT}#anExpiredListeningTimeTurnsOffInsteadOfResumingOrReminding",
+    f"{RESIDENT}#aScreenStartedWhileTheUserIsAwayWaitsForTheUser",
     f"{RESIDENT}#theListeningTimeTurnsTheListenerOffAtItsDeadline",
     f"{RESIDENT}#onlyWhileChargingPausesUnpluggedAndContinuesPluggedIn",
     f"{RESIDENT}#anotherDictationPausesTheListenerInsteadOfFindingItBusy",
@@ -116,6 +121,8 @@ def main() -> int:
     parser.add_argument("--grant-overlay", action="store_true")
     parser.add_argument("--tests", default="", help="comma separated test method names")
     parser.add_argument("--skip-install", action="store_true")
+    parser.add_argument("--unlock-wait", type=int, default=0,
+                        help="seconds the away case waits for the maintainer to unlock a phone with a lock password")
     parser.add_argument("--macaw-takeover", nargs="?", const="sheet", choices=sorted(JOINT),
                         help="only the joint case with the 3-Macaw Speech voice input sheet or digital assistant")
     options = parser.parse_args()
@@ -146,7 +153,8 @@ def main() -> int:
                          "-e", "agent.resident.acoustic", "true" if acoustic else "false",
                          "-e", "agent.resident.macawTakeover", options.macaw_takeover or "off",
                          "-e", "agent.resident.overlay", "appops" if options.grant_overlay else "as-set",
-                         "-e", "agent.resident.minVolume", str(options.min_volume), RUNNER)
+                         "-e", "agent.resident.minVolume", str(options.min_volume),
+                         "-e", "agent.resident.unlockWait", str(options.unlock_wait), RUNNER)
             time.sleep(2)
         finally:
             stream.terminate()

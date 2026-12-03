@@ -10,6 +10,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.Log
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.ThreeStoveAgentPlugin
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.service.AgentRuntime
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.ui.LockedJsonFile
@@ -62,15 +63,27 @@ internal object ResidentListener {
 
     /**
      * The workbench or the settings became visible (D67): an enabled listener without a rival resumes; one whose listening
-     * time ran out while nothing ran is turned off instead (D82).
+     * time ran out while nothing ran is turned off instead (D82). While the user is away (D102) nothing starts and the
+     * switch stays as it is: returns false, and [ResidentScreen] asks again once the user is back.
      */
-    fun resume(context: Context) {
-        when (ResidentResume.of(enabled(context), ResidentSettingsStore(context).read(), System.currentTimeMillis())) {
+    fun resume(context: Context): Boolean {
+        when (ResidentResume.of(enabled(context), ResidentSettingsStore(context).read(), System.currentTimeMillis(), present(context))) {
             ResidentResume.TURN_OFF -> turnOff(context)
             ResidentResume.RESUME -> if (others(context).isEmpty()) start(context)
+            ResidentResume.WAIT -> {
+                Log.i(TAG, "A screen started while the user is away (screen off or locked): the listener waits for the user")
+                return false
+            }
             ResidentResume.NOTHING -> Unit
         }
+        return true
     }
+
+    /** The screen is on and the lock screen dismissed (D102). */
+    fun present(context: Context): Boolean = UserPresence.of(
+        runCatching { context.getSystemService(PowerManager::class.java)?.isInteractive }.getOrNull(),
+        runCatching { context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked }.getOrNull(),
+    )
 
     /** Keywords or sensitivity changed: a running listener reopens its wake session. */
     fun restart(context: Context) { if (enabled(context)) start(context, ResidentListenerService.ACTION_RESTART) }
@@ -83,6 +96,8 @@ internal object ResidentListener {
         setEnabled(context, false)
         ResidentNotifications.cancelReminders(context)
     }
+
+    private const val TAG = "StoveResidentListener"
 }
 
 /** Preferences file shared by the settings screen and the :agent service, read fresh on every session (D75). */
@@ -105,12 +120,10 @@ internal object ResidentPower {
 /** Hands a dictated sentence to the user as a draft (D62-D64, D77); main thread of the :agent process. */
 internal object VoiceDrafts {
     fun deliver(context: Context, text: String): VoiceDraftRoute {
-        val power = context.getSystemService(PowerManager::class.java)
-        val keyguard = context.getSystemService(KeyguardManager::class.java)
         val card = AgentRuntime.peek()?.voiceDraft(text) == true
         // Android 10+ lets a background service open an activity only with the overlay permission.
         val backgroundStarts = Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(context)
-        var route = VoiceDraftRoute.of(card, power.isInteractive && !keyguard.isKeyguardLocked, backgroundStarts)
+        var route = VoiceDraftRoute.of(card, ResidentListener.present(context), backgroundStarts)
         if (route == VoiceDraftRoute.WORKBENCH && runCatching {
                 context.startActivity(TaskEntries.intent(context, TaskEntry(text)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }.isFailure) route = VoiceDraftRoute.NOTIFICATION

@@ -21,6 +21,7 @@ import io.github.supermonster003.autojs6.plugin.three.stove.agent.R
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.model.*
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.scripts.ScriptRoots
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.service.RunLauncher
+import io.github.supermonster003.autojs6.plugin.three.stove.agent.speech.ResidentScreen
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.store.SettingsCodec
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.threeStoveAgentPluginRuntimeInfo
 import io.github.supermonster003.autojs6.plugin.three.stove.agent.ui.kit.*
@@ -35,6 +36,7 @@ class LauncherActivity : HostAppearanceActivity(), FeedActions {
     internal lateinit var pending: PendingCard
     internal lateinit var views: WorkbenchViews
     internal val visibility by lazy { InteractionVisibility(this, followsRun = true) }
+    private val residentScreen = ResidentScreen(this)
     internal val goal get() = views.composer.goal
     internal lateinit var models: ModelSwitcher; private set
     internal var overflowMenu: ThemedPopupMenu? = null
@@ -110,16 +112,18 @@ class LauncherActivity : HostAppearanceActivity(), FeedActions {
     }
     override fun onStart() {
         super.onStart(); requested = false; sending = false; models.start(); agent.start(); settings.start(); presetStore.start(); updates.checkAutomatically()
-        // A visible workbench resumes an enabled resident listener (roadmap D67).
-        io.github.supermonster003.autojs6.plugin.three.stove.agent.speech.ResidentListener.resume(this)
+        // A visible workbench resumes an enabled resident listener (roadmap D67), once the user is at the phone (D102).
+        residentScreen.onStart()
     }
     override fun onResume() {
-        super.onResume(); visibility.start()
+        super.onResume(); visibility.start(); residentScreen.onResume()
         // Returning from the overlay permission screen with the grant completes the floating ball toggle.
         if (awaitingOverlayPermission) { awaitingOverlayPermission = false; if (Settings.canDrawOverlays(this)) saveSettings { it.withFloating(true) } }
     }
     override fun onPause() { visibility.stop(); super.onPause() }
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); residentScreen.onWindowFocusChanged(hasFocus) }
     override fun onStop() {
+        residentScreen.onStop()
         drafts.edit().putString("goal", goal.text.toString()).putString("preset", selectedPreset).apply()
         overflowMenu?.dismiss(); overflowMenu = null; presetDialog?.dismiss(); presetDialog = null; accessDialog?.dismiss(); accessDialog = null
         presetMenu?.dismiss(); presetMenu = null; presetSheet?.dialog?.dismiss(); presetSheet = null
