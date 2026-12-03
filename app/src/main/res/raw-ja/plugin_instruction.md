@@ -38,7 +38,7 @@ run.result.then(
 
 - 結果の `status` を確認してください. Promise が履行されても, 結果は `completed`, `partial`, `failed`, `blocked`, `cancelled` のいずれかになり得ます. `run.cancel()` を呼ぶとタスクを停止できます.
 - オプションに `preset: 'your-preset-name'` を加えると保存済みのプリセットを使い, `plan: true` を加えるとタスクがまず計画を示します.
-- すべてのオプションとイベントは [AutoJs6 ドキュメント > ai.agent](https://docs.autojs6.com/#/ai) を参照してください.
+- すべてのオプションとイベントは [AutoJs6 ドキュメント > ai.agent](https://supermonster003.github.io/AutoJs6-Documentation/#/ai) を参照してください.
 
 エージェントに独自のスクリプトを実行させるには, 次の例を AutoJs6 の作業ディレクトリに `text-counter.js` として保存します. その後, あるテキストの文字数を数えるよう依頼すると, パラメーターが足りない場合はエージェントが先に尋ねます:
 

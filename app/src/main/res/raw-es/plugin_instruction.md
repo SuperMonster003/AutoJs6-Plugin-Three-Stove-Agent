@@ -38,7 +38,7 @@ run.result.then(
 
 - Compruebe el `status` del resultado: aunque la Promise se cumpla, el resultado puede ser `completed`, `partial`, `failed`, `blocked` o `cancelled`. Llame a `run.cancel()` para detener la tarea.
 - Añada `preset: 'your-preset-name'` a las opciones para usar un preajuste guardado, o `plan: true` para que la tarea proponga primero un plan.
-- Todas las opciones y eventos se describen en [Documentación de AutoJs6 > ai.agent](https://docs.autojs6.com/#/ai).
+- Todas las opciones y eventos se describen en [Documentación de AutoJs6 > ai.agent](https://supermonster003.github.io/AutoJs6-Documentation/#/ai).
 
 Para que el agente ejecute un script propio, guarde el ejemplo siguiente como `text-counter.js` en el directorio de trabajo de AutoJs6. Después, pida el número de caracteres de un texto; si falta un parámetro, el agente lo pregunta primero:
 

@@ -38,7 +38,7 @@ run.result.then(
 
 - Check the `status` of the result: when the Promise is fulfilled, the result can still be `completed`, `partial`, `failed`, `blocked` or `cancelled`. Call `run.cancel()` to stop the task.
 - Add `preset: 'your-preset-name'` to the options to use a saved preset, or `plan: true` to have the task propose a plan first.
-- See [AutoJs6 docs > ai.agent](https://docs.autojs6.com/#/ai) for all options and events.
+- See [AutoJs6 docs > ai.agent](https://supermonster003.github.io/AutoJs6-Documentation/#/ai) for all options and events.
 
 To let the agent run a custom script, save the example below as `text-counter.js` in the AutoJs6 working directory. Then request a character count for some text; if a parameter is missing, the agent asks for it first:
 

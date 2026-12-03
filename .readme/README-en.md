@@ -120,7 +120,7 @@ run.result.then(
 );
 ```
 
-Read `result.status`: a resolved result may be completed, partial, failed, blocked or cancelled. `run.cancel()` stops the task. See the [ai.agent API](https://docs.autojs6.com/#ai) for target selection, events, budgets and script-owned responses. ai.agent task controls, events and registered-script context/results for Node.js, Bun and Workers, with explicit authorization for packaged applications. Requires AutoJs6 6.8.0 build 5850; packaged applications authorize access in the host, while 3-Stove Agent still runs the task loop.
+Read `result.status`: a resolved result may be completed, partial, failed, blocked or cancelled. `run.cancel()` stops the task. See the [ai.agent API](https://supermonster003.github.io/AutoJs6-Documentation/#ai) for target selection, events, budgets and script-owned responses. ai.agent task controls, events and registered-script context/results for Node.js, Bun and Workers, with explicit authorization for packaged applications. Requires AutoJs6 6.8.0 build 5850; packaged applications authorize access in the host, while 3-Stove Agent still runs the task loop.
 
 ### Register a script
 
@@ -396,6 +396,6 @@ The project code is licensed under the [Mozilla Public License 2.0](https://gith
 ******
 
 - AutoJs6 project: https://github.com/SuperMonster003/AutoJs6
-- AutoJs6 documentation: https://docs.autojs6.com
+- AutoJs6 documentation: https://supermonster003.github.io/AutoJs6-Documentation
 - AutoJs6 discussion #577: https://github.com/SuperMonster003/AutoJs6/discussions/577
 - Third-party notices: https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/THIRD_PARTY_NOTICES.md

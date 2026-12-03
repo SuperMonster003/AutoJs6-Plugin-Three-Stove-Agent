@@ -120,7 +120,7 @@ run.result.then(
 );
 ```
 
-请检查 `result.status`: Promise 兑现的结果仍可能是 completed, partial, failed, blocked 或 cancelled. `run.cancel()` 可停止任务. 模型目标, 事件, 预算及脚本承接交互见 [ai.agent API](https://docs.autojs6.com/#ai). Node.js/Bun/Worker 的 ai.agent 任务控制与事件, 注册脚本上下文和结果回传, 以及打包应用的独立授权. 需要 AutoJs6 6.8.0 build 5850; 打包应用在宿主中明确授权, 任务循环仍由 3-Stove Agent 执行.
+请检查 `result.status`: Promise 兑现的结果仍可能是 completed, partial, failed, blocked 或 cancelled. `run.cancel()` 可停止任务. 模型目标, 事件, 预算及脚本承接交互见 [ai.agent API](https://supermonster003.github.io/AutoJs6-Documentation/#ai). Node.js/Bun/Worker 的 ai.agent 任务控制与事件, 注册脚本上下文和结果回传, 以及打包应用的独立授权. 需要 AutoJs6 6.8.0 build 5850; 打包应用在宿主中明确授权, 任务循环仍由 3-Stove Agent 执行.
 
 ### 登记脚本
 
@@ -396,6 +396,6 @@ app/src/main/res/raw-*/plugin_instruction.md
 ******
 
 - AutoJs6 项目: https://github.com/SuperMonster003/AutoJs6
-- AutoJs6 文档: https://docs.autojs6.com
+- AutoJs6 文档: https://supermonster003.github.io/AutoJs6-Documentation
 - AutoJs6 讨论 #577: https://github.com/SuperMonster003/AutoJs6/discussions/577
 - 第三方声明: https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/THIRD_PARTY_NOTICES.md

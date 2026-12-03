@@ -38,7 +38,7 @@ run.result.then(
 
 - تحقق من `status` في النتيجة: حتى عند وفاء Promise قد تكون النتيجة `completed` أو `partial` أو `failed` أو `blocked` أو `cancelled`. استدع `run.cancel()` لإيقاف المهمة.
 - أضف `preset: 'your-preset-name'` إلى الخيارات لاستخدام إعداد مسبق محفوظ, أو `plan: true` لتعرض المهمة خطة أولا.
-- كل الخيارات والأحداث موضحة في [وثائق AutoJs6 > ai.agent](https://docs.autojs6.com/#/ai).
+- كل الخيارات والأحداث موضحة في [وثائق AutoJs6 > ai.agent](https://supermonster003.github.io/AutoJs6-Documentation/#/ai).
 
 لكي يشغل الوكيل سكربتا خاصا بك, احفظ المثال التالي باسم `text-counter.js` في دليل عمل AutoJs6. بعد ذلك اطلب عد أحرف نص ما, وإذا نقصت معاملة فسيسأل الوكيل عنها أولا:
 

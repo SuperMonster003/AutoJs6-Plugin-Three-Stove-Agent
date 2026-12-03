@@ -120,7 +120,7 @@ run.result.then(
 );
 ```
 
-افحص `result.status`: قد تكون النتيجة completed أو partial أو failed أو blocked أو cancelled حتى عند تحقق Promise. يوقف `run.cancel()` المهمة. راجع [ai.agent API](https://docs.autojs6.com/#ai) لاختيار النموذج والأحداث والميزانيات وردود السكربت. التحكم في مهام ai.agent والأحداث وسياق ونتائج النصوص المسجلة في Node.js وBun وWorker, مع تفويض صريح للتطبيقات المحزمة. يتطلب AutoJs6 6.8.0 build 5850; تفوض التطبيقات المحزمة الوصول في المضيف وتبقى حلقة المهام لدى 3-Stove Agent.
+افحص `result.status`: قد تكون النتيجة completed أو partial أو failed أو blocked أو cancelled حتى عند تحقق Promise. يوقف `run.cancel()` المهمة. راجع [ai.agent API](https://supermonster003.github.io/AutoJs6-Documentation/#ai) لاختيار النموذج والأحداث والميزانيات وردود السكربت. التحكم في مهام ai.agent والأحداث وسياق ونتائج النصوص المسجلة في Node.js وBun وWorker, مع تفويض صريح للتطبيقات المحزمة. يتطلب AutoJs6 6.8.0 build 5850; تفوض التطبيقات المحزمة الوصول في المضيف وتبقى حلقة المهام لدى 3-Stove Agent.
 
 ### تسجيل سكربت
 
@@ -396,6 +396,6 @@ app/src/main/res/raw-*/plugin_instruction.md
 ******
 
 - مشروع AutoJs6: https://github.com/SuperMonster003/AutoJs6
-- توثيق AutoJs6: https://docs.autojs6.com
+- توثيق AutoJs6: https://supermonster003.github.io/AutoJs6-Documentation
 - نقاش AutoJs6 رقم 577: https://github.com/SuperMonster003/AutoJs6/discussions/577
 - إشعارات الجهات الخارجية: https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/THIRD_PARTY_NOTICES.md

@@ -120,7 +120,7 @@ run.result.then(
 );
 ```
 
-`result.status` を確認してください. Promise が解決しても結果は completed, partial, failed, blocked, cancelled のいずれかです. `run.cancel()` で停止できます. モデル選択やイベント, 予算, スクリプトでの応答は [ai.agent API](https://docs.autojs6.com/#ai) を参照してください. Node.js/Bun/Worker の ai.agent タスク制御とイベント, 登録済みスクリプトのコンテキストと結果, パッケージ化アプリの明示的な認可. AutoJs6 6.8.0 build 5850 が必要です; パッケージ化アプリはホストでアクセスを承認し, タスクループは引き続き 3-Stove Agent が実行します.
+`result.status` を確認してください. Promise が解決しても結果は completed, partial, failed, blocked, cancelled のいずれかです. `run.cancel()` で停止できます. モデル選択やイベント, 予算, スクリプトでの応答は [ai.agent API](https://supermonster003.github.io/AutoJs6-Documentation/#ai) を参照してください. Node.js/Bun/Worker の ai.agent タスク制御とイベント, 登録済みスクリプトのコンテキストと結果, パッケージ化アプリの明示的な認可. AutoJs6 6.8.0 build 5850 が必要です; パッケージ化アプリはホストでアクセスを承認し, タスクループは引き続き 3-Stove Agent が実行します.
 
 ### スクリプトの登録
 
@@ -396,6 +396,6 @@ app/src/main/res/raw-*/plugin_instruction.md
 ******
 
 - AutoJs6 プロジェクト: https://github.com/SuperMonster003/AutoJs6
-- AutoJs6 ドキュメント: https://docs.autojs6.com
+- AutoJs6 ドキュメント: https://supermonster003.github.io/AutoJs6-Documentation
 - AutoJs6 ディスカッション #577: https://github.com/SuperMonster003/AutoJs6/discussions/577
 - サードパーティ通知: https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/THIRD_PARTY_NOTICES.md

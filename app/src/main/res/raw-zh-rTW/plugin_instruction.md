@@ -38,7 +38,7 @@ run.result.then(
 
 - 請檢查結果的 `status`: Promise 兌現時, 結果仍可能是 `completed`, `partial`, `failed`, `blocked` 或 `cancelled`. 呼叫 `run.cancel()` 可以停止任務.
 - 在選項中加入 `preset: 'your-preset-name'` 可使用已儲存的預設, 加入 `plan: true` 可讓任務先提出計畫.
-- 完整的選項與事件見 [AutoJs6 文件 > ai.agent](https://docs.autojs6.com/#/ai).
+- 完整的選項與事件見 [AutoJs6 文件 > ai.agent](https://supermonster003.github.io/AutoJs6-Documentation/#/ai).
 
 如需讓智慧代理執行自訂指令碼, 將下例儲存為 AutoJs6 工作目錄中的 `text-counter.js`. 此後提出統計一段文字字元數的需求即可, 缺少參數時智慧代理會先詢問:
 

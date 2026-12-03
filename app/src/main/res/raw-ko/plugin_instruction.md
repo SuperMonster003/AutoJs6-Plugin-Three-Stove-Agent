@@ -38,7 +38,7 @@ run.result.then(
 
 - 결과의 `status`를 확인하세요. Promise가 이행되어도 결과는 `completed`, `partial`, `failed`, `blocked`, `cancelled` 중 하나일 수 있습니다. `run.cancel()`을 호출하면 작업을 중지할 수 있습니다.
 - 옵션에 `preset: 'your-preset-name'`을 추가하면 저장된 프리셋을 쓰고, `plan: true`를 추가하면 작업이 먼저 계획을 제시합니다.
-- 모든 옵션과 이벤트는 [AutoJs6 문서 > ai.agent](https://docs.autojs6.com/#/ai)를 참고하세요.
+- 모든 옵션과 이벤트는 [AutoJs6 문서 > ai.agent](https://supermonster003.github.io/AutoJs6-Documentation/#/ai)를 참고하세요.
 
 에이전트가 직접 만든 스크립트를 실행하게 하려면 아래 예시를 AutoJs6 작업 디렉터리에 `text-counter.js`로 저장하세요. 그런 다음 어떤 텍스트의 글자 수를 세어 달라고 요청하면, 매개변수가 부족할 때 에이전트가 먼저 묻습니다:
 

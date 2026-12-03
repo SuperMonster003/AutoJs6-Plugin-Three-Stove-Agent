@@ -15,7 +15,7 @@ repositories. Agent installation, two-device real-model smoke and the Agent
 
 Public destinations:
 
-- [Online AI API documentation](https://docs.autojs6.com/#/ai)
+- [Online AI API documentation](https://supermonster003.github.io/AutoJs6-Documentation/#/ai)
 - [Successful Pages deployment](https://github.com/SuperMonster003/AutoJs6-Documentation/actions/runs/36102667409)
 - [Declarations 4.21.1](https://www.npmjs.com/package/@sm003/autojs6-dts/v/4.21.1)
 - [Offline Documentation 6.8.3](https://github.com/SuperMonster003/AutoJs6-Plugin-Offline-Docs/releases/tag/v6.8.3)

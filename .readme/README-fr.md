@@ -120,7 +120,7 @@ run.result.then(
 );
 ```
 
-Vérifiez `result.status`: une promesse résolue peut contenir completed, partial, failed, blocked ou cancelled. `run.cancel()` arrête la tâche. Voir [ai.agent API](https://docs.autojs6.com/#ai) pour les modèles, événements, budgets et réponses par script. Contrôle des tâches ai.agent, événements et contexte/résultats des scripts enregistrés pour Node.js, Bun et Workers, avec autorisation explicite des applications empaquetées. Nécessite AutoJs6 6.8.0 build 5850; les applications empaquetées autorisent l'accès dans l'hôte, tandis que 3-Stove Agent exécute toujours la boucle de tâches.
+Vérifiez `result.status`: une promesse résolue peut contenir completed, partial, failed, blocked ou cancelled. `run.cancel()` arrête la tâche. Voir [ai.agent API](https://supermonster003.github.io/AutoJs6-Documentation/#ai) pour les modèles, événements, budgets et réponses par script. Contrôle des tâches ai.agent, événements et contexte/résultats des scripts enregistrés pour Node.js, Bun et Workers, avec autorisation explicite des applications empaquetées. Nécessite AutoJs6 6.8.0 build 5850; les applications empaquetées autorisent l'accès dans l'hôte, tandis que 3-Stove Agent exécute toujours la boucle de tâches.
 
 ### Enregistrer un script
 
@@ -396,6 +396,6 @@ Le code du projet est publié sous la [Mozilla Public License 2.0](https://githu
 ******
 
 - Projet AutoJs6: https://github.com/SuperMonster003/AutoJs6
-- Documentation AutoJs6: https://docs.autojs6.com
+- Documentation AutoJs6: https://supermonster003.github.io/AutoJs6-Documentation
 - Discussion AutoJs6 #577: https://github.com/SuperMonster003/AutoJs6/discussions/577
 - Avis de tiers: https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/THIRD_PARTY_NOTICES.md

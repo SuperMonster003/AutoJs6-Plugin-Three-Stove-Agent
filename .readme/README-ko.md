@@ -120,7 +120,7 @@ run.result.then(
 );
 ```
 
-`result.status`를 확인하세요. Promise가 이행되어도 결과는 completed, partial, failed, blocked 또는 cancelled일 수 있습니다. `run.cancel()`로 중지합니다. 모델, 이벤트, 예산 및 스크립트 응답은 [ai.agent API](https://docs.autojs6.com/#ai)를 참고하세요. Node.js/Bun/Worker의 ai.agent 작업 제어와 이벤트, 등록된 스크립트의 컨텍스트와 결과, 패키징된 앱의 명시적 승인. AutoJs6 6.8.0 build 5850 필요; 패키징된 앱은 호스트에서 접근을 승인하며 작업 루프는 계속 3-Stove Agent가 실행합니다.
+`result.status`를 확인하세요. Promise가 이행되어도 결과는 completed, partial, failed, blocked 또는 cancelled일 수 있습니다. `run.cancel()`로 중지합니다. 모델, 이벤트, 예산 및 스크립트 응답은 [ai.agent API](https://supermonster003.github.io/AutoJs6-Documentation/#ai)를 참고하세요. Node.js/Bun/Worker의 ai.agent 작업 제어와 이벤트, 등록된 스크립트의 컨텍스트와 결과, 패키징된 앱의 명시적 승인. AutoJs6 6.8.0 build 5850 필요; 패키징된 앱은 호스트에서 접근을 승인하며 작업 루프는 계속 3-Stove Agent가 실행합니다.
 
 ### 스크립트 등록
 
@@ -396,6 +396,6 @@ app/src/main/res/raw-*/plugin_instruction.md
 ******
 
 - AutoJs6 프로젝트: https://github.com/SuperMonster003/AutoJs6
-- AutoJs6 문서: https://docs.autojs6.com
+- AutoJs6 문서: https://supermonster003.github.io/AutoJs6-Documentation
 - AutoJs6 토론 #577: https://github.com/SuperMonster003/AutoJs6/discussions/577
 - 서드파티 고지: https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/THIRD_PARTY_NOTICES.md

@@ -38,7 +38,7 @@ run.result.then(
 
 - 请检查结果的 `status`: Promise 兑现时, 结果仍可能是 `completed`, `partial`, `failed`, `blocked` 或 `cancelled`. 调用 `run.cancel()` 可以停止任务.
 - 在选项中加入 `preset: 'your-preset-name'` 可使用已保存的预设, 加入 `plan: true` 可让任务先给出计划.
-- 完整的选项与事件见 [AutoJs6 文档 > ai.agent](https://docs.autojs6.com/#/ai).
+- 完整的选项与事件见 [AutoJs6 文档 > ai.agent](https://supermonster003.github.io/AutoJs6-Documentation/#/ai).
 
 如需让智能体运行自定义脚本, 将下例保存为 AutoJs6 工作目录中的 `text-counter.js`. 此后提出统计一段文字字符数的需求即可, 缺少参数时智能体会先询问:
 
