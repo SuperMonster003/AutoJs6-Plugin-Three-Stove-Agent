@@ -287,7 +287,7 @@ minimum host build: 5298 (6.8.0)
 
 ******
 
-外掛的規劃與進度以可勾選清單的形式維護在 ROADMAP.md 中, 依階段組織並附有驗收條件與證據等級. 未勾選條目表達的是意圖而非目前能力; 歡迎透過 Issues 討論.
+外掛的規劃與進度以可勾選清單的形式記錄在 ROADMAP.md 中, 依階段組織並附有驗收條件與證據等級. 未勾選的項目沒有實作.
 
 - [檢視 ROADMAP.md](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Stove-Agent/blob/master/ROADMAP.md)
 
